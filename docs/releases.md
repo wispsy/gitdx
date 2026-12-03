@@ -1,12 +1,13 @@
 # Developer previews
 
-## 0.1.0a3 (prepared; not published)
+## 0.1.0a3
 
-This preview preparation packages the qualified bare-merge backend required by
+This developer preview packages the qualified bare-merge backend required by
 [Gitcx checked merges](https://github.com/wispsy/gitcx/issues/11). It retains the
 standard-library runtime and Python 3.14 minimum. Creating the release tag,
 publishing a GitHub prerelease and uploading packages require explicit owner
-authorization after preparation passes its checks.
+authorization after preparation passes its checks. See the
+[release history](https://github.com/wispsy/gitdx/releases) for publication status.
 
 - Pure [bare merge plans](bare-merges.md) select Git-default, fast-forward-only,
   no-fast-forward and squash methods. Plans bind exact base/head commits,
@@ -28,9 +29,9 @@ authorization after preparation passes its checks.
 
 The release workflow validates the selected version/tag, records wheel/sdist
 SHA-256 identities and qualifies those exact artifacts before PyPI upload. A
-version label on main does not establish publication. Gitcx continues to select
-published `gitdx==0.1.0a2` until the new release and its actual PyPI artifacts are
-verified and adopted separately.
+version label on main does not establish publication. Gitcx must adopt the
+verified published backend and its actual PyPI artifact identities separately
+before enabling checked merges.
 
 Hosted writes remain SHA-256-only on qualified Linux descriptor storage. Trusted
 local operations and read serving retain both native hashes. Conflicts,

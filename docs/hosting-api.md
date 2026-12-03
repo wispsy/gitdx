@@ -56,8 +56,8 @@ publication. Acquire catalog exclusion before ref locks, recheck time-dependent
 expiry at final policy checks, and persist sanitized outcomes separately. No
 configured hooks, filters, drivers or external executable runs implicitly.
 
-The additive bare-merge surface is prepared for preview 0.1.0a3; it is absent
-from published 0.1.0a2. [Bare merge plans](bare-merges.md) bind exact reviewed
+The additive bare-merge surface is introduced in preview 0.1.0a3; it is absent
+from 0.1.0a2. [Bare merge plans](bare-merges.md) bind exact reviewed
 base/head commits and select Git-default, ff-only, no-ff or squash topology.
 Publication requires an explicit receive policy and locks a read-only source
 `RefGuard` alongside the destination's expected-old change. Only the destination
