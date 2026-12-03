@@ -332,6 +332,17 @@ Implementation is checked against primary Git documentation, including
 [hash transition](https://git-scm.com/docs/hash-function-transition).
 Design proposals do not replace tested upstream behavior.
 
+## Advanced operation workstreams (3 December 2026)
+
+DX-32's [feature contracts](docs/advanced-operations.md) separate single-commit
+cherry-pick/revert, linear rebase, tracked-only stash, linked-worktree inspection,
+submodule inspection, cone sparse checkout and attribute resolution. Each
+follow-up owns its mutation/read-only boundary, prerequisites, native fixtures,
+platform scope and recovery evidence. The recommended implementation order is
+single-commit cherry-pick then revert, using explicit replay state rather than
+two-parent merge completion. Other workstreams remain separately selectable;
+these contracts do not enable capabilities or authorize history rewrites.
+
 ## Task register
 
 The linked issues below own detailed acceptance criteria and verification.
@@ -372,6 +383,14 @@ Later broad workstream/decision items must be split before implementation.
 | [DX-30](https://github.com/wispsy/gitdx/issues/30) | gitdx: Verified non-destructive repository migration | Experimental conversion | DX-29, DX-27 / policy gate |
 | [DX-31](https://github.com/wispsy/gitdx/issues/31) | gitdx: Experimental cross-format transfer | Experimental conversion | DX-30, DX-21 / policy gate |
 | [DX-32](https://github.com/wispsy/gitdx/issues/32) | gitdx: Advanced porcelain and repository-format workstreams | 0.9+ Advanced | DX-17, DX-27 / policy gate |
+| [DX-32A](https://github.com/wispsy/gitdx/issues/105) | gitdx: Single-commit cherry-pick | 0.9+ Advanced | DX-32, DX-16, DX-17, DX-27 / selection |
+| [DX-32B](https://github.com/wispsy/gitdx/issues/106) | gitdx: Single-commit revert | 0.9+ Advanced | DX-32A / selection |
+| [DX-32C](https://github.com/wispsy/gitdx/issues/107) | gitdx: Linear rebase | 0.9+ Advanced | DX-32A, DX-32B / history policy |
+| [DX-32D](https://github.com/wispsy/gitdx/issues/108) | gitdx: Tracked-only stash | 0.9+ Advanced | DX-10, DX-17, DX-25, DX-27 / selection |
+| [DX-32E](https://github.com/wispsy/gitdx/issues/109) | gitdx: Read-only linked worktrees | 0.9+ Advanced | DX-03, DX-10 / selection |
+| [DX-32F](https://github.com/wispsy/gitdx/issues/110) | gitdx: Gitlink and submodule inspection | 0.9+ Advanced | DX-09, DX-13 / selection |
+| [DX-32G](https://github.com/wispsy/gitdx/issues/111) | gitdx: Cone sparse checkout | 0.9+ Advanced | DX-05, DX-09, DX-17 / index policy |
+| [DX-32H](https://github.com/wispsy/gitdx/issues/112) | gitdx: Attribute resolution | 0.9+ Advanced | DX-09, DX-14 / selection |
 | [DX-33](https://github.com/wispsy/gitdx/issues/33) | gitdx: Hosting-ready API and installed engine qualification | 0.8 Storage | DX-27, DX-28, DX-22 |
 | [CAT-02](https://github.com/wispsy/gitcx/issues/2) | gitcx: SQLite catalog, migrations and audit outbox | Foundation | CAT-01 |
 | [CAT-03](https://github.com/wispsy/gitcx/issues/3) | gitcx: Bare repository provisioning through gitdx | Foundation | CAT-02, DX-04 |

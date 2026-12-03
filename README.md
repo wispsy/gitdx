@@ -57,6 +57,11 @@ tips while changing only the destination.
 [Reset/restore plans](docs/reset-restore.md) separate ref, index and worktree
 effects, with explicit discard and the same guarded recovery.
 
+[Advanced operation contracts](docs/advanced-operations.md) split cherry-pick,
+revert, rebase, stash, linked worktrees, submodules, sparse checkout and attribute
+resolution into separately selected follow-ups. These designs add no runtime
+commands or supported capabilities.
+
 [Pack writing](docs/pack-writing.md) validates selected object closures and emits
 native-format non-delta packs with v2 indexes, without a Git runtime.
 
