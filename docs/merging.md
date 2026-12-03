@@ -6,6 +6,9 @@ application. This profile corresponds to an explicit `git merge --no-ff
 separate call publishes the two-parent commit. An already-merged head is a no-op.
 These APIs are source development beyond the initial PyPI preview.
 
+[Bare merge plans](bare-merges.md) separately select Git-default, fast-forward-only,
+no-fast-forward and squash methods without a working tree or ref publication.
+
 ```python
 plan = repo.plan_merge("feature")
 for change in plan.changes:

@@ -1,5 +1,16 @@
 # Gitdx → Gitcx implementation plan
 
+## DX-34 bare merge planning (2 December 2026)
+
+Pure [bare merge plans](docs/bare-merges.md) select Git-default, fast-forward-only,
+no-fast-forward and squash behavior with exact commit inputs, bounded content
+rules shared with worktree merging, and verified in-memory pack preparation.
+Guarded receive publication now holds a read-only source guard alongside the
+destination CAS, preserving source refs and existing interruption recovery.
+This supplies the engine prerequisite for Gitcx CAT-11; hosted authorization,
+reviews and allowed/default method settings remain application-owned. Rebase
+replay, package publication and deployment retain separate contracts/gates.
+
 ## DX-33 hosting API qualification (27 November 2026)
 
 [hosting-native/1](docs/hosting-api.md) freezes the selected public API and its

@@ -64,6 +64,17 @@ class RefChange:
 
 
 @dataclass(frozen=True, slots=True)
+class RefGuard:
+    """Lock and verify an existing ref without writing or journaling it."""
+
+    name: str
+    expected: ObjectId
+
+    def __post_init__(self):
+        RefChange(self.name, self.expected, self.expected)
+
+
+@dataclass(frozen=True, slots=True)
 class RefTransactionResult:
     transaction_id: str
     changes: tuple[RefChange,...]
@@ -115,8 +126,17 @@ def _changes(values,format):
     return tuple(sorted(changes,key=lambda c:c.name))
 
 
+def _guard_changes(guards, changes, format):
+    guards=tuple(islice(guards,MAX_REFS+1))
+    if any(not isinstance(g,RefGuard) for g in guards):raise TypeError('select RefGuard records')
+    selected=tuple(RefChange(g.name,g.expected,g.expected) for g in guards)
+    _changes((*changes,*selected),format)
+    return tuple(sorted(selected,key=lambda c:c.name))
+
+
 @contextmanager
-def _locks(store,changes,*,recovering=False,check=lambda:None):
+def _locks(store,changes,*,guards=(),recovering=False,check=lambda:None):
+    changes=tuple(sorted((*changes,*guards),key=lambda c:c.name))
     _guard(store,recovering=recovering)
     with ExitStack() as stack:
         stack.enter_context(store._lock(store.path/'packed-refs'))
@@ -260,14 +280,15 @@ def _retire(store,journal):
     return None
 
 
-def transaction(store,values,*,atomic=False,check=None,before_publish=None):
+def transaction(store,values,*,guards=(),atomic=False,check=None,before_publish=None):
     if type(atomic) is not bool:raise TypeError('atomic selection must be boolean')
     if atomic:raise UnsupportedFormat('files refs cannot provide atomic multi-ref visibility')
     check=(lambda:None) if check is None else check
     if not callable(check) or (before_publish is not None and not callable(before_publish)):raise TypeError('select trusted checks')
-    check();changes=_changes(values,store.objects.format);_guard(store)
-    with _locks(store,changes,check=check):
-        for change in changes:
+    check();changes=_changes(values,store.objects.format)
+    guarded=_guard_changes(guards,changes,store.objects.format);_guard(store)
+    with _locks(store,changes,guards=guarded,check=check):
+        for change in (*changes,*guarded):
             check()
             if store.read(change.name)!=(DirectRef(change.expected) if change.expected else None):raise RefConflict('ref transaction expected-old value changed')
             if change.new is not None:store._target(change.name,change.new)
@@ -286,7 +307,7 @@ def transaction(store,values,*,atomic=False,check=None,before_publish=None):
             prepared=True
             if before_publish is not None:before_publish()
             _guard(store,recovering=True);_check_physical(store,snapshots,side=0)
-            for change in changes:
+            for change in (*changes,*guarded):
                 check()
                 if store.read(change.name)!=(DirectRef(change.expected) if change.expected else None):raise RefConflict('ref changed before publication')
                 if change.new is not None:store._target(change.name,change.new)

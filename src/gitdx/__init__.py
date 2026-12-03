@@ -14,7 +14,7 @@ from .index import Index, IndexEntry, IndexExtension, IndexFile, IndexLimits, In
 from .packed_refs import PackedRef, PackedRefs
 from .reflog import ReflogReceipt, ReflogUpdate
 from .refs import RefUpdateResult
-from .ref_transaction import (RefChange, RefRecoveryRequired, RefTransactionInterrupted,
+from .ref_transaction import (RefChange, RefGuard, RefRecoveryRequired, RefTransactionInterrupted,
                               RefTransactionResult, RefTransactionState)
 from .pack import InvalidPack, PackFile, PackIndex, PackIndexEntry, PackLimits, RepositoryObjectStore
 from .working_tree import IgnoredPath, StatusEntry, WorkingTree, WorktreeLimits
@@ -24,6 +24,7 @@ from .diff import BlobDiff, DiffHunk, DiffLimits, DiffLine, FileDiff, diff_bytes
 from .revisions import AmbiguousRevision, RevisionLimits, RevisionNotFound, UnsupportedRevision, resolve_revision
 from .ancestry import is_ancestor, merge_bases
 from .merge import MergeConflict, MergeLimits, MergePlan, MergeResult
+from .bare_merge import BareMergeLimits, BareMergePlan, MergeMethod, MergeRefused, PreparedMerge
 from .worktree_transaction import MutationPlan, MutationResult
 from .reset_restore import ResetPlan, RestorePlan
 from .pack_writer import PackBundle, PackWriteLimits, reachable_objects, write_pack
@@ -64,6 +65,7 @@ __all__ += ['ReftableChange','ReftableWriteInterrupted','ReftableWriteResult','R
 __all__ += ['UploadPack','UploadPackLimits']
 __all__ += ["PackedRef", "PackedRefs", "ReflogReceipt", "ReflogUpdate", "RefUpdateResult"]
 __all__ += ["RefChange", "RefRecoveryRequired", "RefTransactionInterrupted", "RefTransactionResult", "RefTransactionState"]
+__all__ += ["RefGuard"]
 __all__ += ["InvalidPack", "PackFile", "PackIndex", "PackIndexEntry", "PackLimits", "RepositoryObjectStore"]
 __all__ += ["IgnoredPath", "StatusEntry", "WorkingTree", "WorktreeLimits"]
 __all__ += ["apply_delta"]
@@ -72,6 +74,7 @@ __all__ += ["BlobDiff", "DiffHunk", "DiffLimits", "DiffLine", "FileDiff", "diff_
 __all__ += ["AmbiguousRevision", "RevisionLimits", "RevisionNotFound", "UnsupportedRevision", "resolve_revision"]
 __all__ += ["is_ancestor", "merge_bases"]
 __all__ += ["MergeConflict", "MergeLimits", "MergePlan", "MergeResult"]
+__all__ += ["BareMergeLimits", "BareMergePlan", "MergeMethod", "MergeRefused", "PreparedMerge"]
 __all__ += ["MutationPlan", "MutationResult"]
 __all__ += ["ResetPlan", "RestorePlan"]
 __all__ += ["PackBundle", "PackWriteLimits", "reachable_objects", "write_pack"]
