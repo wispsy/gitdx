@@ -1,6 +1,7 @@
 """Pure single-commit replay, native conflict stages and guarded completion."""
 
 from dataclasses import replace
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -19,6 +20,8 @@ BASE=b"one\ntwo\nthree\nfour\nfive\n"
 
 def fixture(root, format, base, ours, theirs, operation="cherry-pick"):
     repo=Repository.init(root,object_format=format)
+    if os.name=="nt":
+        with (repo.git_dir/"config").open("ab") as stream:stream.write(b"\n[core]\n symlinks = false\n")
     parent=commit(repo,base if operation=="cherry-pick" else theirs)
     source=commit(repo,theirs if operation=="cherry-pick" else base,(parent,),b"source\n")
     head=commit(repo,ours,(parent if operation=="cherry-pick" else source,),b"destination\n")
@@ -210,8 +213,8 @@ class ReplayCases:
                         if not committed:
                             # Failed finish can retain verified unreachable objects.
                             after=snapshot(repo)
-                            self.assertEqual({p:v for p,v in after.items() if "/objects/" not in p},
-                                             {p:v for p,v in before.items() if "/objects/" not in p})
+                            self.assertEqual({p:v for p,v in after.items() if Path(p).parts[:2]!=(".git","objects")},
+                                             {p:v for p,v in before.items() if Path(p).parts[:2]!=(".git","objects")})
 
     def test_existing_locks_and_changed_abort_inputs_preserve_data(self):
         with tempfile.TemporaryDirectory() as temporary:
