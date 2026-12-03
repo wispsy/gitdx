@@ -35,6 +35,8 @@ _PROFILES=(
     ('worktree.checkout-recovery', 'supported', 'Guarded process-interruption recovery', ('checkout-fault',)),
     ('worktree.merge-two-parent', 'supported', 'Explicit no-ff merge plans, conflict stages, guarded finish/abort and recovery',
      ('merge-native','merge-conflicts','merge-recovery','merge-no-git')),
+    ('merge.bare-plans', 'supported', 'Pure bare Git-default, ff-only, no-ff and squash plans and complete in-memory packs; publication is separate',
+     ('bare-merge-native','bare-merge-conflicts','bare-merge-budgets','bare-merge-no-git')),
     ('worktree.reset-restore', 'supported', 'Explicit soft/mixed/hard reset and literal-path index/worktree restoration',
      ('reset-native','restore-native','reset-restore-recovery','reset-restore-no-git')),
     ('history.commit', 'supported', 'Explicit identities and expected-HEAD commits', ('write-after-gc',)),

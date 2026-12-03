@@ -24,6 +24,7 @@ from .diff import BlobDiff, DiffHunk, DiffLimits, DiffLine, FileDiff, diff_bytes
 from .revisions import AmbiguousRevision, RevisionLimits, RevisionNotFound, UnsupportedRevision, resolve_revision
 from .ancestry import is_ancestor, merge_bases
 from .merge import MergeConflict, MergeLimits, MergePlan, MergeResult
+from .bare_merge import BareMergeLimits, BareMergePlan, MergeMethod, MergeRefused, PreparedMerge
 from .worktree_transaction import MutationPlan, MutationResult
 from .reset_restore import ResetPlan, RestorePlan
 from .pack_writer import PackBundle, PackWriteLimits, reachable_objects, write_pack
@@ -72,6 +73,7 @@ __all__ += ["BlobDiff", "DiffHunk", "DiffLimits", "DiffLine", "FileDiff", "diff_
 __all__ += ["AmbiguousRevision", "RevisionLimits", "RevisionNotFound", "UnsupportedRevision", "resolve_revision"]
 __all__ += ["is_ancestor", "merge_bases"]
 __all__ += ["MergeConflict", "MergeLimits", "MergePlan", "MergeResult"]
+__all__ += ["BareMergeLimits", "BareMergePlan", "MergeMethod", "MergeRefused", "PreparedMerge"]
 __all__ += ["MutationPlan", "MutationResult"]
 __all__ += ["ResetPlan", "RestorePlan"]
 __all__ += ["PackBundle", "PackWriteLimits", "reachable_objects", "write_pack"]

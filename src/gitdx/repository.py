@@ -97,6 +97,14 @@ class Repository:
         from .merge import plan_merge
         return plan_merge(self,revision,base=base,limits=limits)
 
+    def plan_bare_merge(self, base, head, **options):
+        from .bare_merge import plan_bare_merge
+        return plan_bare_merge(self, base, head, **options)
+
+    def prepare_bare_merge(self, plan, **options):
+        from .bare_merge import prepare_bare_merge
+        return prepare_bare_merge(self, plan, **options)
+
     def apply_merge(self, plan):
         from .merge import apply_merge
         return apply_merge(self,plan)

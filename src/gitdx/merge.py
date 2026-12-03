@@ -120,27 +120,10 @@ def _markers(ours, theirs):
     return b"<<<<<<< HEAD\n"+terminated(ours)+b"=======\n"+terminated(theirs)+b">>>>>>> MERGE_HEAD\n"
 
 
-def plan_merge(repo, revision, *, base=None, limits=None):
-    """Plan a two-parent/no-ff merge without writing objects or repository state."""
-    limits=limits or MergeLimits();_profile(repo)
-    head=repo.refs.resolve().oid
-    if head is None:raise UnsupportedFormat("merge requires an existing HEAD commit")
-    other=repo.resolve(revision);read_commit(repo,other)
-    # A self checkout validates a clean staged/worktree baseline, including
-    # configuration and path aliases, without discarding unrelated untracked files.
-    clean=plan_checkout(repo,head,limits=limits.checkout)
-    if other==head or repo.is_ancestor(other,head):
-        return MergePlan(revision,head,other,None,limits,repo.index.read(),(),None,explicit_base=base)
-    bases=repo.merge_bases(head,other)
-    if not bases:raise UnsupportedFormat("unrelated-history merges require a separate policy")
-    if base is None:
-        if len(bases)!=1:raise UnsupportedFormat("select one of the multiple best merge bases explicitly")
-        selected=bases[0]
-    else:
-        if not isinstance(base,ObjectId) or base not in bases:raise ValueError("explicit base must be a verified best common ancestor")
-        selected=base
-    budget=_Budget(limits.checkout)
-    original,ours,theirs=(_tree(repo,oid,limits.checkout,budget) for oid in (selected,head,other))
+def _merge_entries(repo, base, head, other, limits, *, markers=True, trees=None, budget=None):
+    """Merge native tree entries without selecting a working tree or publishing."""
+    budget=budget or _Budget(limits.checkout)
+    original,ours,theirs=trees if trees is not None else (_tree(repo,oid,limits.checkout,budget) for oid in (base,head,other))
     paths=set(original)|set(ours)|set(theirs)
     if len(paths)>limits.checkout.max_paths:raise ObjectLimitExceeded("merge path count exceeded")
     overlay=_Overlay(repo.objects);working={};entries={};conflicts={};work=[0]
@@ -167,7 +150,7 @@ def plan_merge(repo, revision, *, base=None, limits=None):
                 elif any(b"\0" in data for data in (a,b,c)):kind="binary"
                 else:merged=_text(a,b,c,limits,work)
                 if merged is not None:result=(overlay.write(Blob(merged).to_raw()),mode)
-                elif kind=="content":
+                elif kind=="content" and markers:
                     if len(b)+len(c)+48>limits.checkout.max_file_bytes:raise ObjectLimitExceeded("merge conflict output exceeded")
                     data=_markers(b,c)
                     if len(data)>limits.checkout.max_file_bytes:raise ObjectLimitExceeded("merge conflict output exceeded")
@@ -192,6 +175,30 @@ def plan_merge(repo, revision, *, base=None, limits=None):
         selected_tree=ours if any(p in ours for p in group) else theirs
         working.update((p,selected_tree[p]) for p in group if p in selected_tree)
     index=Index(tuple(entries.values())+tuple(e for c in conflicts.values() for e in c.stages),repo.object_format)
+    return overlay,index,conflicts,working
+
+
+def plan_merge(repo, revision, *, base=None, limits=None):
+    """Plan a two-parent/no-ff merge without writing objects or repository state."""
+    limits=limits or MergeLimits();_profile(repo)
+    head=repo.refs.resolve().oid
+    if head is None:raise UnsupportedFormat("merge requires an existing HEAD commit")
+    other=repo.resolve(revision);read_commit(repo,other)
+    # A self checkout validates a clean staged/worktree baseline, including
+    # configuration and path aliases, without discarding unrelated untracked files.
+    clean=plan_checkout(repo,head,limits=limits.checkout)
+    if other==head or repo.is_ancestor(other,head):
+        return MergePlan(revision,head,other,None,limits,repo.index.read(),(),None,explicit_base=base)
+    bases=repo.merge_bases(head,other)
+    if not bases:raise UnsupportedFormat("unrelated-history merges require a separate policy")
+    if base is None:
+        if len(bases)!=1:raise UnsupportedFormat("select one of the multiple best merge bases explicitly")
+        selected=bases[0]
+    else:
+        if not isinstance(base,ObjectId) or base not in bases:raise ValueError("explicit base must be a verified best common ancestor")
+        selected=base
+    budget=_Budget(limits.checkout)
+    overlay,index,conflicts,working=_merge_entries(repo,selected,head,other,limits,budget=budget)
     checkout=_snapshot(repo,overlay,working,limits.checkout)
     before,after=dict(checkout.before),dict(checkout.after)
     guarded=set(conflicts)

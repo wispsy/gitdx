@@ -27,7 +27,8 @@ CHECKS=('native-objects', 'packed-read', 'delta-ofs', 'delta-ref', 'packed-refs'
  'ancestry-native', 'fetch-interop', 'fetch-v0', 'fetch-v1', 'fetch-v2', 'push-codec', 'push-local',
  'push-http', 'report-status-v1', 'report-status-v2', 'native-client-storage', 'native-index-pack',
  'corruption-resource', 'index-v2', 'refusal-index-required', 'replacement-refusal', 'merge-native',
- 'merge-conflicts', 'merge-recovery', 'merge-no-git', 'reset-native', 'restore-native',
+ 'merge-conflicts', 'merge-recovery', 'merge-no-git',
+ 'bare-merge-native', 'bare-merge-conflicts', 'bare-merge-budgets', 'bare-merge-no-git', 'reset-native', 'restore-native',
  'reset-restore-recovery', 'reset-restore-no-git', 'receive-native', 'receive-policy', 'receive-fault',
  'receive-no-git', 'refs-transaction-native', 'refs-transaction-fault', 'refs-transaction-contention',
  'refs-transaction-no-git', 'ingestion-policy', 'ingestion-native', 'ingestion-no-git',
@@ -42,7 +43,7 @@ CAPABILITIES=('objects.native', 'storage.loose', 'storage.pack-index-v2', 'stora
  'refs.files-packed', 'worktree.index-stage-status', 'worktree.checkout', 'history.commit',
  'config.local', 'diff.trees-bytes', 'history.revisions', 'history.ancestry',
  'transfer.fetch-local-http', 'protocol.push-records', 'transfer.push-local', 'transfer.push-http',
- 'worktree.merge-two-parent', 'worktree.reset-restore', 'receive.quarantine-policy',
+ 'worktree.merge-two-parent', 'merge.bare-plans', 'worktree.reset-restore', 'receive.quarantine-policy',
  'refs.coordinated-multi-update', 'receive.ingestion-validation','repository.reftable','protocol.upload-pack',
  'refs.reftable-write', 'storage.maintenance', 'hosting.api-v1')
 if confined_storage_supported():CAPABILITIES+=('receive.untrusted-sha256',)
@@ -192,6 +193,7 @@ def runtime(spec):
     repo.apply_checkout(repo.plan_checkout('main'))
     if repo.status() or (root/'qualified.bin').read_bytes()!=b'exact\0\xff\r\n$Id$':raise RuntimeError('post-gc write/status mismatch')
     runtime_merge(root.parent/'merge-profile',format)
+    runtime_bare_merge(root.parent/'bare-merge-profile.git',format)
     runtime_reset_restore(root.parent/'reset-profile',format)
     transfers=runtime_transfers(repo,spec,new)
     runtime_receive(repo,root.parent,ObjectId(str(new),format))
@@ -259,6 +261,38 @@ def runtime_merge(path,format):
     if Commit.from_bytes(repo.objects.read(oid).data,format).parents!=(ours,theirs) or repo.status():
         raise RuntimeError('no-Git merge publication mismatch')
     if file.read_bytes()!=base.replace(b'one',b'OURS').replace(b'five',b'THEIRS'):raise RuntimeError('no-Git merge content mismatch')
+
+
+def runtime_bare_merge(path,format):
+    """All bare merge policies and pack generation run without executable helpers."""
+    repo=Repository.init(path,bare=True,object_format=format)
+    def node(data,parents=()):
+        blob=repo.objects.write(Blob(data).to_raw())
+        tree=repo.objects.write(gitdx.Tree((gitdx.TreeEntry(0o100644,b'file',blob),),format).to_raw())
+        return repo.objects.write(Commit.create(tree,author=IDENTITY,committer=IDENTITY,message=b'fixture',parents=parents).to_raw())
+    base=node(b'one\ntwo\nthree\nfour\nfive\n')
+    left=node(b'OURS\ntwo\nthree\nfour\nfive\n',(base,))
+    right=node(b'one\ntwo\nthree\nfour\nTHEIRS\n',(base,))
+    for method in gitdx.MergeMethod:
+        for target in (base,left):
+            if target==left and method is gitdx.MergeMethod.FF_ONLY:
+                try:repo.plan_bare_merge(left,right,method=method)
+                except gitdx.MergeRefused:continue
+                raise RuntimeError('ff-only accepted divergent histories')
+            plan=repo.plan_bare_merge(target,right,method=method)
+            prepared=repo.prepare_bare_merge(plan,author=IDENTITY,committer=IDENTITY,message=b'integrated')
+            pack=PackFile(prepared.bundle.pack,PackIndex.from_bytes(prepared.bundle.index,format))
+            result=Commit.from_bytes(pack.read(prepared.target).data,format)
+            if method is gitdx.MergeMethod.SQUASH and result.parents!=(target,):
+                raise RuntimeError('no-Git squash parent topology differs')
+            if method is gitdx.MergeMethod.NO_FF and result.parents!=(target,right):
+                raise RuntimeError('no-Git no-ff parent topology differs')
+            if target==left:
+                tree=gitdx.Tree.from_bytes(pack.read(result.tree).data,format)
+                if pack.read(tree.entries[0].oid).data!=b'OURS\ntwo\nthree\nfour\nTHEIRS\n':
+                    raise RuntimeError('no-Git divergent merge lost content')
+    if (repo.git_dir/'index').exists() or repo.refs.resolve().oid is not None:
+        raise RuntimeError('bare merge planning mutated refs/index')
 
 
 def runtime_reset_restore(path,format):
@@ -481,6 +515,9 @@ def qualify(args):
     import test_merge
     result=unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.loadTestsFromModule(test_merge))
     if not result.wasSuccessful() or result.skipped:raise RuntimeError('merge native/conflict/recovery qualification failed or skipped')
+    import test_bare_merge
+    result=unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.loadTestsFromModule(test_bare_merge))
+    if not result.wasSuccessful() or result.skipped:raise RuntimeError('bare merge native/conflict/budget qualification failed or skipped')
     import test_reset_restore
     result=unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.loadTestsFromModule(test_reset_restore))
     if not result.wasSuccessful() or result.skipped:raise RuntimeError('reset/restore native/recovery qualification failed or skipped')
