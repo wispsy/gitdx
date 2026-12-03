@@ -5,12 +5,13 @@ from enum import StrEnum
 
 from .checkout import _Budget, _tree
 from .config import parse_config
-from .errors import GitdxError, UnsupportedFormat
+from .errors import GitdxError, InvalidObject, UnsupportedFormat
 from .filesystem import read_file
 from .history import HistoryLimits, read_commit, validate_identity, write_tree
 from .merge import MergeConflict, MergeLimits, _merge_entries, _Overlay
 from .object_store import ObjectLimitExceeded
-from .objects import Commit, ObjectId, RawObject
+from .objects import Commit, ObjectId, ObjectType, RawObject
+from .pack import PackFile, PackIndex
 from .pack_writer import PackBundle, PackWriteLimits, write_pack
 from .repository_profile import check_repository_features
 from .revisions import RevisionLimits, check_history_profile
@@ -182,3 +183,49 @@ def prepare_bare_merge(repo, plan, *, author, committer, message):
         target = overlay.write(Commit.create(plan.tree, author=author, committer=committer,
             message=message, parents=plan.parents).to_raw())
     return PreparedMerge(plan, target, write_pack(overlay, (target,), limits=plan.limits.pack))
+
+
+def publish_bare_merge(repo, prepared, *, base_ref, head_ref, policy, limits=None, cancel=None):
+    """Publish verified intake while locking both reviewed branch tips.
+
+    The caller supplies its explicit receive trust/profile and policy. Host
+    authorization, review and method configuration remain caller-owned.
+    """
+    from .names import validate_refname
+    from .push_protocol import PushCommand
+    from .receive import ReceivePolicy
+    from .refs import DirectRef, RefConflict
+    from .ref_transaction import RefGuard
+
+    if not isinstance(prepared, PreparedMerge) or not isinstance(policy, ReceivePolicy):
+        raise TypeError("select PreparedMerge and explicit ReceivePolicy")
+    for name in (base_ref, head_ref):
+        validate_refname(name)
+        if not name.startswith("refs/heads/") or len(name) > 1024:
+            raise UnsupportedFormat("bare merge publication selects bounded branch refs")
+    if base_ref.casefold() == head_ref.casefold():
+        raise ValueError("select distinct destination and source branches")
+    plan = prepared.plan
+    if not isinstance(plan, BareMergePlan):
+        raise TypeError("select a BareMergePlan")
+    if plan_bare_merge(repo, plan.base, plan.head, method=plan.method,
+                       ancestor=plan.explicit_ancestor, limits=plan.limits) != plan:
+        raise MergeRefused("merge inputs changed; review a fresh proposal")
+    if plan.conflicts or plan.state == "up-to-date":
+        raise MergeRefused("conflicted or already integrated proposals have no publication")
+    if repo.refs.read(base_ref) != DirectRef(plan.base) or repo.refs.read(head_ref) != DirectRef(plan.head):
+        raise RefConflict("reviewed source or destination tip changed")
+    bundle = prepared.bundle
+    if not isinstance(bundle, PackBundle) or bundle.format != repo.object_format:
+        raise InvalidObject("prepared merge pack format differs from storage")
+    pack = PackFile(bundle.pack, PackIndex.from_bytes(bundle.index, bundle.format))
+    raw = pack.read(prepared.target)
+    if raw.kind is not ObjectType.COMMIT:
+        raise InvalidObject("prepared merge target must be a commit")
+    result = Commit.from_bytes(raw.data, repo.object_format)
+    if (result.tree != plan.tree or (plan.target is not None and prepared.target != plan.target)
+            or (plan.target is None and result.parents != plan.parents)):
+        raise MergeRefused("prepared target differs from the reviewed tree or parents")
+    selected = replace(policy, ref_guards=(*policy.ref_guards, RefGuard(head_ref, plan.head)))
+    command = PushCommand(base_ref.encode("ascii"), plan.base, prepared.target)
+    return repo.receive((command,), bundle.pack, policy=selected, limits=limits, cancel=cancel, coordinated=True)

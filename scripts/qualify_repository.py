@@ -28,7 +28,8 @@ CHECKS=('native-objects', 'packed-read', 'delta-ofs', 'delta-ref', 'packed-refs'
  'push-http', 'report-status-v1', 'report-status-v2', 'native-client-storage', 'native-index-pack',
  'corruption-resource', 'index-v2', 'refusal-index-required', 'replacement-refusal', 'merge-native',
  'merge-conflicts', 'merge-recovery', 'merge-no-git',
- 'bare-merge-native', 'bare-merge-conflicts', 'bare-merge-budgets', 'bare-merge-no-git', 'reset-native', 'restore-native',
+ 'bare-merge-native', 'bare-merge-conflicts', 'bare-merge-budgets', 'bare-merge-no-git',
+ 'bare-merge-publication', 'bare-merge-races', 'bare-merge-recovery', 'reset-native', 'restore-native',
  'reset-restore-recovery', 'reset-restore-no-git', 'receive-native', 'receive-policy', 'receive-fault',
  'receive-no-git', 'refs-transaction-native', 'refs-transaction-fault', 'refs-transaction-contention',
  'refs-transaction-no-git', 'ingestion-policy', 'ingestion-native', 'ingestion-no-git',
@@ -43,7 +44,7 @@ CAPABILITIES=('objects.native', 'storage.loose', 'storage.pack-index-v2', 'stora
  'refs.files-packed', 'worktree.index-stage-status', 'worktree.checkout', 'history.commit',
  'config.local', 'diff.trees-bytes', 'history.revisions', 'history.ancestry',
  'transfer.fetch-local-http', 'protocol.push-records', 'transfer.push-local', 'transfer.push-http',
- 'worktree.merge-two-parent', 'merge.bare-plans', 'worktree.reset-restore', 'receive.quarantine-policy',
+ 'worktree.merge-two-parent', 'merge.bare-plans', 'merge.bare-publication', 'worktree.reset-restore', 'receive.quarantine-policy',
  'refs.coordinated-multi-update', 'receive.ingestion-validation','repository.reftable','protocol.upload-pack',
  'refs.reftable-write', 'storage.maintenance', 'hosting.api-v1')
 if confined_storage_supported():CAPABILITIES+=('receive.untrusted-sha256',)
@@ -293,6 +294,15 @@ def runtime_bare_merge(path,format):
                     raise RuntimeError('no-Git divergent merge lost content')
     if (repo.git_dir/'index').exists() or repo.refs.resolve().oid is not None:
         raise RuntimeError('bare merge planning mutated refs/index')
+    repo.refs.update('refs/heads/main',left,expected=None)
+    repo.refs.update('refs/heads/feature',right,expected=None)
+    plan=repo.plan_bare_merge(left,right,method=gitdx.MergeMethod.SQUASH)
+    prepared=repo.prepare_bare_merge(plan,author=IDENTITY,committer=IDENTITY,message=b'squash')
+    ingestion=IngestionProfile.UNTRUSTED if confined_storage_supported() and format is ObjectFormat.SHA256 else IngestionProfile.TRUSTED_LOCAL
+    published=repo.publish_bare_merge(prepared,base_ref='refs/heads/main',head_ref='refs/heads/feature',
+        policy=ReceivePolicy(ingestion=ingestion))
+    if not published.complete or repo.refs.resolve().oid!=prepared.target or repo.refs.read('refs/heads/feature').oid!=right:
+        raise RuntimeError('no-Git guarded merge publication differs')
 
 
 def runtime_reset_restore(path,format):
@@ -518,6 +528,9 @@ def qualify(args):
     import test_bare_merge
     result=unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.loadTestsFromModule(test_bare_merge))
     if not result.wasSuccessful() or result.skipped:raise RuntimeError('bare merge native/conflict/budget qualification failed or skipped')
+    import test_bare_merge_publication
+    result=unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.loadTestsFromModule(test_bare_merge_publication))
+    if not result.wasSuccessful() or result.skipped:raise RuntimeError('bare merge publication/race/recovery qualification failed or skipped')
     import test_reset_restore
     result=unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.loadTestsFromModule(test_reset_restore))
     if not result.wasSuccessful() or result.skipped:raise RuntimeError('reset/restore native/recovery qualification failed or skipped')

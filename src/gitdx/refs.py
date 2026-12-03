@@ -307,9 +307,9 @@ class FilesRefStore:
             if current != result.new_value or resolved != wanted:raise RefConflict("ref moved since the append receipt")
             ReflogStore(self.path).repair(receipt)
 
-    def transaction(self, changes, *, atomic=False, check=None, before_publish=None):
+    def transaction(self, changes, *, guards=(), atomic=False, check=None, before_publish=None):
         from .ref_transaction import transaction
-        return transaction(self,changes,atomic=atomic,check=check,before_publish=before_publish)
+        return transaction(self,changes,guards=guards,atomic=atomic,check=check,before_publish=before_publish)
 
     def recover_transaction(self, *, check=None):
         from .ref_transaction import recover_transaction

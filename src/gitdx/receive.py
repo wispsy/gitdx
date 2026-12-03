@@ -18,8 +18,8 @@ from .pack_writer import PackWriteLimits
 from .push_protocol import PushCommand
 from .quarantine import ObjectQuarantine
 from .refs import DirectRef, RefConflict, RefLocked, RefUpdateResult
-from .ref_transaction import (RefChange, RefTransactionInterrupted, RefTransactionResult,
-                              require_no_ref_transaction)
+from .ref_transaction import (RefChange, RefGuard, RefTransactionInterrupted, RefTransactionResult,
+                              _guard_changes, require_no_ref_transaction)
 from .revisions import RevisionLimits
 from .transfers import TransferControl, TransferError, TransferLimits
 
@@ -49,6 +49,7 @@ class ReceivePolicy:
     ref_check: object = field(default=None,repr=False)
     ingestion: IngestionProfile = IngestionProfile.TRUSTED_LOCAL
     publication_guard: object = field(default=None,repr=False)
+    ref_guards: tuple[RefGuard, ...] = ()
 
     def __post_init__(self):
         object.__setattr__(self,'ingestion',IngestionProfile(self.ingestion))
@@ -56,6 +57,10 @@ class ReceivePolicy:
             if type(value) is not bool:raise TypeError('receive policy switches must be booleans')
         if any(value is not None and not callable(value) for value in (self.object_check,self.ref_check,self.publication_guard)):
             raise TypeError('policy checks must be trusted callables')
+        guards=tuple(islice(self.ref_guards,257))
+        if len(guards)>256 or any(not isinstance(g,RefGuard) for g in guards):
+            raise TypeError('select at most 256 RefGuard records')
+        object.__setattr__(self,'ref_guards',guards)
 
 
 class ReceiveState(StrEnum):
@@ -206,6 +211,9 @@ def _receive(repo,commands,pack=b'',*,policy,limits=None,cancel=None,coordinated
     control=_control or TransferControl(limits.transfer,cancel)
     require_no_ref_transaction(repo.git_dir)
     receive_profile(repo,control);commands=_commands(commands,repo,min(limits.transfer.max_refs,256) if coordinated else limits.transfer.max_refs)
+    if policy.ref_guards:
+        if not coordinated:raise UnsupportedFormat('read-only ref guards require coordinated receive')
+        _guard_changes(policy.ref_guards,tuple(RefChange(c.name.decode('ascii'),c.new,c.old) for c in commands),repo.object_format)
     if ingestion is IngestionProfile.UNTRUSTED:check_ingestion_names(commands,limits.ingestion)
     if not isinstance(pack,bytes):raise TypeError('receive pack must be immutable bytes')
     roots=tuple(c.new for c in commands if c.new is not None)
@@ -256,7 +264,7 @@ def _receive(repo,commands,pack=b'',*,policy,limits=None,cancel=None,coordinated
                         for command in commands:
                             if _ref_reason(repo,view,command,policy,control) is not None:raise RefConflict('receive ref policy changed')
                     changes=tuple(RefChange(c.name.decode('ascii'),c.new,c.old) for c in commands)
-                    try:ref_transaction=repo.refs.transaction(changes,check=control.check,before_publish=guard)
+                    try:ref_transaction=repo.refs.transaction(changes,guards=policy.ref_guards,check=control.check,before_publish=guard)
                     except RefTransactionInterrupted as interrupted:
                         ref_transaction=interrupted.result
                         state=ReceiveState.ACCEPTED if ref_transaction.committed else ReceiveState.UNKNOWN

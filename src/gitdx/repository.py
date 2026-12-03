@@ -105,6 +105,10 @@ class Repository:
         from .bare_merge import prepare_bare_merge
         return prepare_bare_merge(self, plan, **options)
 
+    def publish_bare_merge(self, prepared, **options):
+        from .bare_merge import publish_bare_merge
+        return publish_bare_merge(self, prepared, **options)
+
     def apply_merge(self, plan):
         from .merge import apply_merge
         return apply_merge(self,plan)
