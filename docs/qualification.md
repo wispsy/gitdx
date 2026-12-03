@@ -104,6 +104,20 @@ for 14 days, with the source revision and exact toolchains. This publishes test
 evidence only. It does not publish packages or authorize a release.
 
 
+## Source regression and qualification
+
+Source CI selects `scripts/qualify_repository.py --full-suite` to run all
+regressions once before its native/no-helper probes. The full discovered suite
+must contain every mandatory qualification case; any failed case or skipped
+mandatory case refuses evidence. Optional platform fixtures outside the selected
+capability profile can retain their explicit skips. This avoids repeating the
+same regression cases in a second source pass.
+
+Installed wheel/sdist profiles still independently run the mandatory regression
+suite and native/no-helper probes against the selected artifact/runtime. Windows
+jobs have 25-minute source and 30-minute artifact limits for their native filesystem
+workloads; other platform limits and coverage are unchanged.
+
 ## Two-parent merge qualification
 
 Current source adds `worktree.merge-two-parent`, selected only with

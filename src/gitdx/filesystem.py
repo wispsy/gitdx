@@ -4,9 +4,13 @@ from pathlib import Path
 import os
 import stat
 import tempfile
+import time
 
 from .errors import GitdxError
 from .confined_fs import active
+
+_WINDOWS = os.name == "nt"
+_REPLACE_DELAYS = (0.001, 0.005, 0.01, 0.02, 0.04, 0.08, 0.16)
 
 
 class UnsafePath(GitdxError, ValueError):
@@ -79,8 +83,19 @@ def replace_file(root: Path, path: Path, data: bytes) -> None:
             stream.write(data)
             stream.flush()
             os.fsync(stream.fileno())
-        check_path(root, path)
-        os.replace(temporary, path)
+        for attempt in range(len(_REPLACE_DELAYS) + 1):
+            check_path(root, path)
+            try:
+                os.replace(temporary, path)
+                break
+            except PermissionError as error:
+                # Windows readers may omit delete sharing, temporarily denying
+                # atomic replacement. Keep the lock and the same flushed file;
+                # never delete the destination or hide persistent contention.
+                if (not _WINDOWS or getattr(error, "winerror", None) not in (5, 32)
+                        or attempt == len(_REPLACE_DELAYS)):
+                    raise
+                time.sleep(_REPLACE_DELAYS[attempt])
     finally:
         temporary.unlink(missing_ok=True)
 
