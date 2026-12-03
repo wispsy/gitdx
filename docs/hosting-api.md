@@ -18,8 +18,9 @@ Import these APIs from `gitdx`; callers need no Git executable or HTTP framework
 | Storage | `Repository.init/open`, `ObjectFormat`, `ObjectId`, `RawObject`, `StoreLimits`, `PackLimits`, `repository.objects.read/write` |
 | Refs/history | `repository.refs.read/resolve/snapshot/update/delete/transaction/recover_transaction`, `RefChange`, `DirectRef`, `SymbolicRef`, bounded `resolve/is_ancestor/merge_bases/pack` |
 | Read serving | `UploadPack`, `UploadPackLimits`, explicit `advertise/respond/chunks`, native-format protocol records |
+| Bare merges | `repository.plan_bare_merge/prepare_bare_merge/publish_bare_merge`, `MergeMethod`, `BareMergeLimits`, `BareMergePlan`, `PreparedMerge`, `MergeRefused` |
 | Intake | `repository.receive/recover_receive`, `PushCommand`, `ReceivePolicy`, `ReceiveLimits`, `IngestionProfile`, `IngestionLimits`, `FilesystemLimits` |
-| Outcomes | `ReceiveResult`, `ReceiveOutcome`, `ReceiveState`, `ReceiveRejected`, `ReceiveInterrupted`, `RefTransactionResult`, `RefTransactionState`, `RefTransactionInterrupted` |
+| Outcomes | `ReceiveResult`, `ReceiveOutcome`, `ReceiveState`, `ReceiveRejected`, `ReceiveInterrupted`, `RefGuard`, `RefTransactionResult`, `RefTransactionState`, `RefTransactionInterrupted` |
 | Local reftable | `repository.refs.writer()`, `ReftableChange`, `ReftableWriteResult`, `ReftableWriteInterrupted`, explicit `write_object/transaction/compact/recover` |
 | Maintenance | `plan_maintenance`, `MaintenancePlan`, `apply_maintenance`, `MaintenanceResult`, `recover_maintenance` |
 | Backup | `backup_repository(..., writer_guard=...)`, `verify_backup` at a fresh independent destination |
@@ -54,6 +55,15 @@ application context from after promotion through final ref-lock checks and
 publication. Acquire catalog exclusion before ref locks, recheck time-dependent
 expiry at final policy checks, and persist sanitized outcomes separately. No
 configured hooks, filters, drivers or external executable runs implicitly.
+
+The additive bare-merge surface is prepared for preview 0.1.0a3; it is absent
+from published 0.1.0a2. [Bare merge plans](bare-merges.md) bind exact reviewed
+base/head commits and select Git-default, ff-only, no-ff or squash topology.
+Publication requires an explicit receive policy and locks a read-only source
+`RefGuard` alongside the destination's expected-old change. Only the destination
+changes. Hosting callers must repeat current review, permission, protection and
+method checks through their publication guard; engine qualification does not
+implement collaboration policy or expand the hosted-write platform/hash profile.
 
 ## Durability and concurrency
 

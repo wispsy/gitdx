@@ -1,7 +1,9 @@
 # gitdx
 
-Developer preview: **0.1.0a2**. [Preview notes](docs/releases.md) describe the
-selected scope. Production qualification is unfinished. Hosted writes remain
+Published developer preview: **0.1.0a2**. The next preview, **0.1.0a3**, is being
+prepared with bare merge planning and guarded publication for hosting callers.
+[Preview notes](docs/releases.md) describe the selected scope and publication
+gate. Production qualification is unfinished. Hosted writes remain
 SHA-256-only on qualified Linux storage; trusted local work and reads support
 both native hashes. [Wispsy Releases](https://github.com/orgs/wispsy/projects/31)
 tracks publication and current development.
