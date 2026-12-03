@@ -50,6 +50,8 @@ and process-interruption recovery.
 [Bare merge plans](docs/bare-merges.md) share the same content rules and select
 Git-default, fast-forward-only, no-fast-forward and squash parent topology,
 producing complete in-memory packs without changing repository state.
+Explicit publication reuses verified receive and locks both reviewed branch
+tips while changing only the destination.
 [Reset/restore plans](docs/reset-restore.md) separate ref, index and worktree
 effects, with explicit discard and the same guarded recovery.
 

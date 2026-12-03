@@ -14,7 +14,7 @@ from .index import Index, IndexEntry, IndexExtension, IndexFile, IndexLimits, In
 from .packed_refs import PackedRef, PackedRefs
 from .reflog import ReflogReceipt, ReflogUpdate
 from .refs import RefUpdateResult
-from .ref_transaction import (RefChange, RefRecoveryRequired, RefTransactionInterrupted,
+from .ref_transaction import (RefChange, RefGuard, RefRecoveryRequired, RefTransactionInterrupted,
                               RefTransactionResult, RefTransactionState)
 from .pack import InvalidPack, PackFile, PackIndex, PackIndexEntry, PackLimits, RepositoryObjectStore
 from .working_tree import IgnoredPath, StatusEntry, WorkingTree, WorktreeLimits
@@ -65,6 +65,7 @@ __all__ += ['ReftableChange','ReftableWriteInterrupted','ReftableWriteResult','R
 __all__ += ['UploadPack','UploadPackLimits']
 __all__ += ["PackedRef", "PackedRefs", "ReflogReceipt", "ReflogUpdate", "RefUpdateResult"]
 __all__ += ["RefChange", "RefRecoveryRequired", "RefTransactionInterrupted", "RefTransactionResult", "RefTransactionState"]
+__all__ += ["RefGuard"]
 __all__ += ["InvalidPack", "PackFile", "PackIndex", "PackIndexEntry", "PackLimits", "RepositoryObjectStore"]
 __all__ += ["IgnoredPath", "StatusEntry", "WorkingTree", "WorktreeLimits"]
 __all__ += ["apply_delta"]

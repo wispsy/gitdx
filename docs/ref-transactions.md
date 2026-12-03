@@ -1,5 +1,13 @@
 # Coordinated files-ref transactions
 
+Optional `guards=(RefGuard(name, expected), ...)` lock existing read-only refs
+in the same sorted lock set and verify their expected IDs before publication.
+They are never written, included in result changes, or restored by recovery.
+Changes plus guards share the 256-ref bound and cannot overlap or alias. This
+lets [bare merge publication](bare-merges.md) protect a reviewed source while
+updating only the destination. Recovery acts on the mutation journal; later
+source changes do not become changes to roll back.
+
 `repository.refs.transaction(changes)` validates a complete expected-old batch
 and publishes it under deterministic locks. Each `RefChange(name, new, expected)`
 selects a fully qualified direct ref, an ObjectId or deletion (`new=None`), and

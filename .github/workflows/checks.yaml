@@ -13,7 +13,7 @@ jobs:
   tests:
     name: Tests (${{ matrix.os }}, Python 3.14)
     runs-on: ${{ matrix.os }}
-    timeout-minutes: ${{ matrix.os == 'windows-latest' && 20 || 10 }}
+    timeout-minutes: ${{ matrix.os == 'windows-latest' && 25 || 10 }}
     strategy:
       fail-fast: false
       matrix:
@@ -28,10 +28,9 @@ jobs:
           python-version: '3.14'
       - run: git --version
       - run: uv sync --locked
-      - run: uv run --frozen python -W error::ResourceWarning -m unittest discover -s tests -v
+      - run: uv run --frozen python -W error::ResourceWarning scripts/qualify_repository.py --full-suite --source-revision "${{ github.sha }}" --output "${{ runner.temp }}/qualification/source.json"
         env:
           GITDX_REQUIRE_GIT: '1'
-      - run: uv run --frozen python scripts/qualify_repository.py --source-revision "${{ github.sha }}" --output "${{ runner.temp }}/qualification/source.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: qualification-source-${{ matrix.os }}
@@ -41,7 +40,7 @@ jobs:
   distribution:
     name: Installed wheel and sdist (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: ${{ matrix.os == 'windows-latest' && 25 || 15 }}
+    timeout-minutes: ${{ matrix.os == 'windows-latest' && 30 || 15 }}
     strategy:
       fail-fast: false
       matrix:

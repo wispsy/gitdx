@@ -1,5 +1,11 @@
 # Quarantined receive transactions
 
+Coordinated receive can select read-only `ReceivePolicy.ref_guards` containing
+`RefGuard(name, expected)` records. These refs are locked with the mutation
+targets and checked before publication without being written or journaled.
+Changes and guards share the 256-ref bound; uncoordinated receive refuses guards.
+[Bare merges](bare-merges.md) use this to preserve the reviewed source tip.
+
 Current source provides `Repository.receive(commands, pack, policy=policy)` for
 an explicitly selected bare repository and native-format `PushCommand` records.
 Authentication belongs to the caller. The default selects trusted local storage;

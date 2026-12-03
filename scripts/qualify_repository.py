@@ -28,7 +28,8 @@ CHECKS=('native-objects', 'packed-read', 'delta-ofs', 'delta-ref', 'packed-refs'
  'push-http', 'report-status-v1', 'report-status-v2', 'native-client-storage', 'native-index-pack',
  'corruption-resource', 'index-v2', 'refusal-index-required', 'replacement-refusal', 'merge-native',
  'merge-conflicts', 'merge-recovery', 'merge-no-git',
- 'bare-merge-native', 'bare-merge-conflicts', 'bare-merge-budgets', 'bare-merge-no-git', 'reset-native', 'restore-native',
+ 'bare-merge-native', 'bare-merge-conflicts', 'bare-merge-budgets', 'bare-merge-no-git',
+ 'bare-merge-publication', 'bare-merge-races', 'bare-merge-recovery', 'reset-native', 'restore-native',
  'reset-restore-recovery', 'reset-restore-no-git', 'receive-native', 'receive-policy', 'receive-fault',
  'receive-no-git', 'refs-transaction-native', 'refs-transaction-fault', 'refs-transaction-contention',
  'refs-transaction-no-git', 'ingestion-policy', 'ingestion-native', 'ingestion-no-git',
@@ -43,7 +44,7 @@ CAPABILITIES=('objects.native', 'storage.loose', 'storage.pack-index-v2', 'stora
  'refs.files-packed', 'worktree.index-stage-status', 'worktree.checkout', 'history.commit',
  'config.local', 'diff.trees-bytes', 'history.revisions', 'history.ancestry',
  'transfer.fetch-local-http', 'protocol.push-records', 'transfer.push-local', 'transfer.push-http',
- 'worktree.merge-two-parent', 'merge.bare-plans', 'worktree.reset-restore', 'receive.quarantine-policy',
+ 'worktree.merge-two-parent', 'merge.bare-plans', 'merge.bare-publication', 'worktree.reset-restore', 'receive.quarantine-policy',
  'refs.coordinated-multi-update', 'receive.ingestion-validation','repository.reftable','protocol.upload-pack',
  'refs.reftable-write', 'storage.maintenance', 'hosting.api-v1')
 if confined_storage_supported():CAPABILITIES+=('receive.untrusted-sha256',)
@@ -293,6 +294,15 @@ def runtime_bare_merge(path,format):
                     raise RuntimeError('no-Git divergent merge lost content')
     if (repo.git_dir/'index').exists() or repo.refs.resolve().oid is not None:
         raise RuntimeError('bare merge planning mutated refs/index')
+    repo.refs.update('refs/heads/main',left,expected=None)
+    repo.refs.update('refs/heads/feature',right,expected=None)
+    plan=repo.plan_bare_merge(left,right,method=gitdx.MergeMethod.SQUASH)
+    prepared=repo.prepare_bare_merge(plan,author=IDENTITY,committer=IDENTITY,message=b'squash')
+    ingestion=IngestionProfile.UNTRUSTED if confined_storage_supported() and format is ObjectFormat.SHA256 else IngestionProfile.TRUSTED_LOCAL
+    published=repo.publish_bare_merge(prepared,base_ref='refs/heads/main',head_ref='refs/heads/feature',
+        policy=ReceivePolicy(ingestion=ingestion))
+    if not published.complete or repo.refs.resolve().oid!=prepared.target or repo.refs.read('refs/heads/feature').oid!=right:
+        raise RuntimeError('no-Git guarded merge publication differs')
 
 
 def runtime_reset_restore(path,format):
@@ -502,6 +512,44 @@ def native_reverse(folder,url,new):
         if not run_worker(specfile).get('native-inspection'):raise RuntimeError('native inspection did not complete')
 
 
+def qualification_regressions():
+    """The mandatory regression cases backing the advertised fixture checks."""
+    from importlib import import_module
+    loader=unittest.defaultTestLoader
+    modules=('test_merge','test_bare_merge','test_bare_merge_publication',
+             'test_filesystem_publication','test_qualification_driver','test_reset_restore',
+             'test_receive','test_receive_guard','test_ref_transaction','test_reftable',
+             'test_reftable_writer','test_maintenance','test_translation',
+             'test_hosting_profile','test_upload_pack')
+    suites=[loader.loadTestsFromModule(import_module(name)) for name in modules]
+    import test_push_protocol
+    suites.append(loader.loadTestsFromTestCase(test_push_protocol.PushProtocolTests))
+    import test_ingestion
+    cases=(test_ingestion.IngestionTests,test_ingestion.IngestionNativeTests)
+    if os.name=='posix':cases+=(test_ingestion.DescriptorStorageTests,)
+    suites.extend(loader.loadTestsFromTestCase(case) for case in cases)
+    return unittest.TestSuite(suites)
+
+
+def _test_ids(suite):
+    for test in suite:
+        if isinstance(test,unittest.TestSuite):yield from _test_ids(test)
+        else:yield test.id()
+
+
+def run_regressions(required, *, full=None):
+    """Run each selected case once, without accepting missing/skipped evidence."""
+    mandatory=set(_test_ids(required))
+    if not mandatory:raise RuntimeError('qualification regression suite is empty')
+    suite=required if full is None else full
+    if not mandatory<=set(_test_ids(suite)):
+        raise RuntimeError('full regression suite omits mandatory qualification cases')
+    result=unittest.TextTestRunner(verbosity=2 if full is not None else 1).run(suite)
+    if not result.wasSuccessful() or any(test.id() in mandatory for test,_ in result.skipped):
+        raise RuntimeError('mandatory qualification regressions failed or skipped')
+    return result
+
+
 def qualify(args):
     if not shutil.which('git') or not shutil.which('uv'):raise RuntimeError('Git and uv are mandatory qualification tools')
     if args.installed_prefix and not Path(gitdx.__file__).resolve().is_relative_to(Path(args.installed_prefix).resolve()):
@@ -512,53 +560,9 @@ def qualify(args):
     # imported from the selected installation before adding the tests directory.
     sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'tests'))
     from test_http_transport import http_fixture
-    import test_merge
-    result=unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.loadTestsFromModule(test_merge))
-    if not result.wasSuccessful() or result.skipped:raise RuntimeError('merge native/conflict/recovery qualification failed or skipped')
-    import test_bare_merge
-    result=unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.loadTestsFromModule(test_bare_merge))
-    if not result.wasSuccessful() or result.skipped:raise RuntimeError('bare merge native/conflict/budget qualification failed or skipped')
-    import test_reset_restore
-    result=unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.loadTestsFromModule(test_reset_restore))
-    if not result.wasSuccessful() or result.skipped:raise RuntimeError('reset/restore native/recovery qualification failed or skipped')
-
-
-    import test_receive
-    result=unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.loadTestsFromModule(test_receive))
-    if not result.wasSuccessful() or result.skipped:raise RuntimeError('receive qualification failed or skipped')
-    import test_receive_guard
-    result=unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.loadTestsFromModule(test_receive_guard))
-    if not result.wasSuccessful() or result.skipped:raise RuntimeError('receive publication guard qualification failed or skipped')
-    import test_push_protocol
-    result=unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.loadTestsFromTestCase(test_push_protocol.PushProtocolTests))
-    if not result.wasSuccessful() or result.skipped:raise RuntimeError('push codec qualification failed or skipped')
-    import test_ref_transaction
-    result=unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.loadTestsFromModule(test_ref_transaction))
-    if not result.wasSuccessful() or result.skipped:raise RuntimeError('ref transaction qualification failed or skipped')
-    import test_ingestion
-    cases=(test_ingestion.IngestionTests,test_ingestion.IngestionNativeTests)
-    if os.name=='posix':cases+=(test_ingestion.DescriptorStorageTests,)
-    suite=unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromTestCase(case) for case in cases)
-    result=unittest.TextTestRunner(verbosity=1).run(suite)
-    if not result.wasSuccessful() or result.skipped:raise RuntimeError('ingestion qualification failed or skipped')
-    import test_reftable
-    result=unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.loadTestsFromModule(test_reftable))
-    if not result.wasSuccessful() or result.skipped:raise RuntimeError('reftable qualification failed or skipped')
-    import test_reftable_writer
-    result=unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.loadTestsFromModule(test_reftable_writer))
-    if not result.wasSuccessful() or result.skipped:raise RuntimeError('reftable writer qualification failed or skipped')
-    import test_maintenance
-    result=unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.loadTestsFromModule(test_maintenance))
-    if not result.wasSuccessful() or result.skipped:raise RuntimeError('maintenance qualification failed or skipped')
-    import test_translation
-    result=unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.loadTestsFromModule(test_translation))
-    if not result.wasSuccessful() or result.skipped:raise RuntimeError('translation qualification failed or skipped')
-    import test_hosting_profile
-    result=unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.loadTestsFromModule(test_hosting_profile))
-    if not result.wasSuccessful() or result.skipped:raise RuntimeError('hosting API/concurrency qualification failed or skipped')
-    import test_upload_pack
-    result=unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.loadTestsFromModule(test_upload_pack))
-    if not result.wasSuccessful() or result.skipped:raise RuntimeError('upload-pack qualification failed or skipped')
+    required=qualification_regressions()
+    full=unittest.defaultTestLoader.discover(str(Path(__file__).resolve().parents[1]/'tests')) if args.full_suite else None
+    run_regressions(required,full=full)
     measurements=[]
     with tempfile.TemporaryDirectory() as tmp:
         root=Path(tmp)
@@ -593,6 +597,7 @@ def qualify(args):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--runtime');parser.add_argument('--profile',choices=('source','wheel','sdist'),default='source')
+    parser.add_argument('--full-suite',action='store_true',help='Run all regressions once before native/no-helper qualification')
     parser.add_argument('--artifact');parser.add_argument('--installed-prefix');parser.add_argument('--source-revision');parser.add_argument('--output')
     args=parser.parse_args()
     if args.runtime:

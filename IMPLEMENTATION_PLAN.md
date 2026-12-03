@@ -5,7 +5,9 @@
 Pure [bare merge plans](docs/bare-merges.md) select Git-default, fast-forward-only,
 no-fast-forward and squash behavior with exact commit inputs, bounded content
 rules shared with worktree merging, and verified in-memory pack preparation.
-Guarded publication is the next engine step for Gitcx CAT-11; hosted authorization,
+Guarded receive publication now holds a read-only source guard alongside the
+destination CAS, preserving source refs and existing interruption recovery.
+This supplies the engine prerequisite for Gitcx CAT-11; hosted authorization,
 reviews and allowed/default method settings remain application-owned. Rebase
 replay, package publication and deployment retain separate contracts/gates.
 

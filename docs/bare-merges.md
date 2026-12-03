@@ -1,8 +1,8 @@
 # Bare repository merge plans
 
 Current source adds pure merge planning for bare files-ref repositories. This
-additive API does not change the existing worktree merge contract or enable
-hosted publication by itself. Gitdx computes trees and parent topology; the
+additive API does not change the existing worktree merge contract. Gitdx
+computes trees and parent topology; the
 hosting application owns authorization, reviews and allowed-method settings.
 
 | Method | Result for changes to integrate |
@@ -50,7 +50,43 @@ and transforming-attribute/configuration refusals remain explicit.
 
 `merge.bare-plans` qualification combines native Git tree/parent comparisons,
 conflict and budget refusal checks, and a separate worker with an empty PATH
-in source/wheel/sdist profiles. Both native formats are covered. Guarded
-publication must additionally verify the reviewed source/destination refs and
+in source/wheel/sdist profiles. Both native formats are covered. Publication
+additionally verifies the reviewed source/destination refs and
 host authorization through qualified receive; an in-memory pack alone is not
 permission to publish or proof of hosted-write qualification.
+
+## Guarded publication
+
+```python
+receipt = repo.publish_bare_merge(
+    prepared,
+    base_ref="refs/heads/main",
+    head_ref="refs/heads/feature",
+    policy=selected_receive_policy,
+)
+```
+
+Supply an explicit `ReceivePolicy` with the caller's object/ref checks and
+publication guard. Trusted local operations can select their local ingestion
+profile; hosted writes retain the untrusted SHA-256/qualified-Linux profile.
+The method does not infer authorization from a prepared pack.
+
+The destination uses expected-old CAS; a read-only `RefGuard` locks the reviewed
+source in the same deterministic lock set. Both tips are verified before
+publication. The source is neither rewritten nor added to the journal's changes,
+including when it remains packed. Catalog exclusion precedes ref locks through
+the receive publication guard, so hosts can repeat current review, permission,
+protection and allowed-method checks under their publication boundary.
+
+All input objects and their typed closure pass normal receive validation. Only
+the destination changes. Stale refs, altered proposals/packs, conflicts and
+already-integrated no-ops refuse publication. A race after preparation can
+return a rejected `ReceiveResult`; interrupted publication raises
+`ReceiveInterrupted` with truthful per-ref outcomes. `repo.recover_receive()`
+uses the existing prepared rollback/committed finalization contract with the
+same explicit ingestion profile, without stealing unknown locks.
+
+`merge.bare-publication` evidence adds native fsck of published graphs, packed
+source preservation, source/destination races, policy refusal and interruption
+recovery to the separate no-helper runtime workload. These engine capabilities
+do not themselves implement hosting collaboration checks.
