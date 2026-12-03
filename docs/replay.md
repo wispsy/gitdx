@@ -1,6 +1,6 @@
 # Single-commit replay
 
-Current source provides explicit single-commit cherry-pick APIs in native SHA-1
+Current source provides explicit single-commit cherry-pick and revert APIs in native SHA-1
 and SHA-256, for owner-controlled non-bare single-worktree files-ref repositories.
 This extends source beyond the published 0.1.0a3 preview. No new runtime package
 or executable helper is required.
@@ -54,6 +54,34 @@ automatic rename heuristics, fast-forward optimization and initially empty or
 redundant results are refused. Conservative attribute/configuration rules still
 apply. Rebase, stash and other advanced operations remain separately selected.
 
+## Reverting a selected commit
+
+```python
+plan = repo.plan_revert("selected-change", expected_head=repo.refs.resolve().oid)
+repo.apply_revert(plan)
+oid = repo.finish_revert(
+    author=b"Name <name@example.invalid> 1700000000 +0000",
+    committer=b"Name <name@example.invalid> 1700000000 +0000",
+    message=b"Reverse selected change\n",
+    expected_head=plan.head,
+    expected_source=plan.source,
+    resolved=True,
+)
+```
+
+Revert uses the selected commit's tree as base and its parent tree as theirs,
+reversing the change at the current destination. The commit can be the tip or an
+older single-parent commit; unrelated later edits remain. Completion creates
+one new commit parented by the original destination. Existing history and source
+refs are preserved. Conflict stages retain this reversed base/ours/theirs meaning;
+text markers use `HEAD` and `REVERT_HEAD`. A repeated/otherwise empty result is
+refused. Root/merge sources and mainline selection remain outside this profile.
+
+The lifecycle and recovery rules below apply equally. Use `plan_abort_revert`
+and `abort_revert` to review and apply revert abort; edited resolutions require
+`discard_tracked=True`. Both operations share `recover_replay`. Plans, active
+state, completion and abort cannot be interchanged between the two operations.
+
 ## Abort and recovery
 
 ```python
@@ -73,7 +101,7 @@ unaffected working edits and untracked content. Later edits invalidate its plan.
 Original index absence and previous `ORIG_HEAD` bytes are restored on abort.
 
 Begin saves a version-2 operation journal and retains its committed snapshot as
-`replay-state`. `CHERRY_PICK_HEAD` identifies the source, and `ORIG_HEAD` records
+`replay-state`. `CHERRY_PICK_HEAD` or `REVERT_HEAD` identifies the source, and `ORIG_HEAD` records
 the original destination. Ordinary commit, checkout, merge, reset, replay and ref
 writers refuse active replay. Explicit staging remains available for resolution.
 Interrupted publication retains `operation-state`, blocking ordinary mutations.
@@ -88,5 +116,6 @@ a killed process require ownership inspection before manual removal. There is
 no multi-file atomic view or power-loss guarantee. Version-1 merge/reset/restore
 journals remain recoverable; recover pending version-2 replay before downgrading.
 
-The [native Git contract](https://git-scm.com/docs/git-cherry-pick) guides the
+The native Git [cherry-pick](https://git-scm.com/docs/git-cherry-pick) and
+[revert](https://git-scm.com/docs/git-revert) contracts guide the
 fixtures; the qualified profile is intentionally bounded as described above.

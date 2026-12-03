@@ -57,9 +57,9 @@ tips while changing only the destination.
 [Reset/restore plans](docs/reset-restore.md) separate ref, index and worktree
 effects, with explicit discard and the same guarded recovery.
 
-[Single-commit cherry-pick](docs/replay.md) adds pure bounded plans, conflict
+[Single-commit cherry-pick and revert](docs/replay.md) add pure bounded plans, conflict
 staging, explicit single-parent completion and guarded abort/recovery.
-[Advanced operation contracts](docs/advanced-operations.md) track revert, rebase,
+[Advanced operation contracts](docs/advanced-operations.md) track rebase,
 stash, linked worktrees, submodules, sparse checkout and attribute resolution
 as separate follow-ups.
 

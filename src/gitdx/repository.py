@@ -153,6 +153,26 @@ class Repository:
         from .replay import recover_replay
         return recover_replay(self)
 
+    def plan_revert(self, revision, *, expected_head, limits=None):
+        from .replay import plan_revert
+        return plan_revert(self,revision,expected_head=expected_head,limits=limits)
+
+    def apply_revert(self, plan):
+        from .replay import apply_revert
+        return apply_revert(self,plan)
+
+    def finish_revert(self, **options):
+        from .replay import finish_revert
+        return finish_revert(self,**options)
+
+    def plan_abort_revert(self, *, discard_tracked=False):
+        from .replay import plan_abort_revert
+        return plan_abort_revert(self,discard_tracked=discard_tracked)
+
+    def abort_revert(self, plan):
+        from .replay import abort_revert
+        return abort_revert(self,plan)
+
     def plan_reset(self, revision, **options):
         from .reset_restore import plan_reset
         return plan_reset(self,revision,**options)

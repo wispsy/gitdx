@@ -4,7 +4,7 @@ DX-32 separates the advanced roadmap into independently selectable features.
 The unimplemented follow-ups are contracts, not supported capabilities.
 The current [capability registry](../src/gitdx/capabilities.py), installed
 qualification and existing refusal behavior remain authoritative. The first
-selected first implementation is [single-commit cherry-pick](replay.md), followed by revert.
+selected implementations are [single-commit cherry-pick and revert](replay.md).
 Other workstreams require their own selection before implementation.
 
 ## Existing foundation and common requirements
@@ -62,7 +62,7 @@ All mutating follow-ups must meet these requirements:
 | Task | Initial profile | Prerequisites | Selection |
 | --- | --- | --- | --- |
 | [DX-32A](https://github.com/wispsy/gitdx/issues/105) | One single-parent cherry-pick | DX-16, DX-17, DX-27 | Selected; source API |
-| [DX-32B](https://github.com/wispsy/gitdx/issues/106) | One single-parent revert | DX-32A | Selected next |
+| [DX-32B](https://github.com/wispsy/gitdx/issues/106) | One single-parent revert | DX-32A | Selected; source API |
 | [DX-32C](https://github.com/wispsy/gitdx/issues/107) | Bounded linear rebase | DX-32A, DX-32B | Separate history policy |
 | [DX-32D](https://github.com/wispsy/gitdx/issues/108) | Tracked-only stash capture/apply | DX-10, DX-17, DX-25, DX-27 | Separate preservation policy |
 | [DX-32E](https://github.com/wispsy/gitdx/issues/109) | Read-only linked-worktree layout | DX-03, DX-10 | Separate layout selection |

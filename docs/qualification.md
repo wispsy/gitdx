@@ -143,6 +143,17 @@ locks. Begin/finish/abort prepared and committed interruptions, foreign journals
 and empty-resolution refusal are mandatory. A separate empty-PATH worker applies,
 finishes and aborts cherry-pick without executable helpers. See [replay](replay.md).
 
+## Single-commit revert qualification
+
+`worktree.revert` requires `revert-native`, `revert-conflicts`, `revert-policy`,
+`revert-recovery` and `revert-no-git`. Mandatory fixtures repeat the complete
+replay lifecycle with reversed source/parent trees and distinct state/markers.
+Native tip and older-commit reversals compare trees, modes, binary data and
+single-parent topology while preserving later changes and source refs. Repeated
+reversal refuses an empty result. Native text/binary/delete/type/directory
+conflicts, cross-operation refusal, prepared/committed recovery and the separate
+empty-PATH apply/finish/abort worker run against source and each installed artifact.
+
 ## Reset and restore qualification
 
 `worktree.reset-restore` requires `reset-native`, `restore-native`,
