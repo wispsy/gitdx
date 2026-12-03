@@ -14,9 +14,13 @@ The owning implementation currently provides immutable local
 [checkout recovery](checkout.md), [configuration policy](configuration.md),
 files-ref compare-and-swap and [bounded maintenance](maintenance.md).
 `Repository` exposes those operations without a Git runtime. The shared
-`worktree_transaction` codec only recognizes merge/reset/restore operations and
-selected metadata files; it must be extended and qualified before another
-operation can use its recovery guarantees. Reusing the merge algorithm does
+`worktree_transaction` codec retains version-1 merge/reset/restore journals and
+adds version-2 single-commit replay begin/finish/abort journals. Replay begin
+retains a dedicated `replay-state` directory; completion binds to its exact
+token. Its metadata allowlist separates `CHERRY_PICK_HEAD` and `REVERT_HEAD`
+from merge state. Older installations refuse version-2 operations, so recover
+pending replay before downgrading. Public replay support and qualification are
+tracked by DX-32A/B; journal support alone enables no commands. Reusing the merge algorithm does
 not make its two-parent completion or `MERGE_HEAD` state suitable for replay.
 
 All mutating follow-ups must meet these requirements:

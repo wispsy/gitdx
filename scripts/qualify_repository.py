@@ -27,7 +27,7 @@ CHECKS=('native-objects', 'packed-read', 'delta-ofs', 'delta-ref', 'packed-refs'
  'ancestry-native', 'fetch-interop', 'fetch-v0', 'fetch-v1', 'fetch-v2', 'push-codec', 'push-local',
  'push-http', 'report-status-v1', 'report-status-v2', 'native-client-storage', 'native-index-pack',
  'corruption-resource', 'index-v2', 'refusal-index-required', 'replacement-refusal', 'merge-native',
- 'merge-conflicts', 'merge-recovery', 'merge-no-git',
+ 'merge-conflicts', 'merge-recovery', 'merge-no-git', 'replay-journal-recovery',
  'bare-merge-native', 'bare-merge-conflicts', 'bare-merge-budgets', 'bare-merge-no-git',
  'bare-merge-publication', 'bare-merge-races', 'bare-merge-recovery', 'reset-native', 'restore-native',
  'reset-restore-recovery', 'reset-restore-no-git', 'receive-native', 'receive-policy', 'receive-fault',
@@ -516,7 +516,7 @@ def qualification_regressions():
     """The mandatory regression cases backing the advertised fixture checks."""
     from importlib import import_module
     loader=unittest.defaultTestLoader
-    modules=('test_merge','test_bare_merge','test_bare_merge_publication',
+    modules=('test_replay_recovery','test_merge','test_bare_merge','test_bare_merge_publication',
              'test_filesystem_publication','test_qualification_driver','test_reset_restore',
              'test_receive','test_receive_guard','test_ref_transaction','test_reftable',
              'test_reftable_writer','test_maintenance','test_translation',
