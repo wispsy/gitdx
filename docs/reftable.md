@@ -1,5 +1,11 @@
 # Reftable storage
 
+On Windows, transient access/sharing failures during atomic metadata replacement
+receive at most seven short retries (316 ms total delay) while the writer keeps
+its lock and the same complete flushed temporary file. The destination is never
+deleted to bypass a reader. Persistent contention retains the existing explicit
+interruption/recovery outcome; other errors and platforms refuse immediately.
+
 Current source selects `ReftableRefStore` when format-version-1 configuration
 sets `extensions.refStorage=reftable`. `Repository.open()` recognizes the dummy
 compatibility HEAD and reads the real HEAD from the selected table stack. It
