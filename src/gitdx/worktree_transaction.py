@@ -91,9 +91,12 @@ def _replay_record(repo, operation, context, changes, new_oid, remove_index):
     head = "CHERRY_PICK_HEAD" if operation.startswith("cherry-pick-") else "REVERT_HEAD"
     selected = {c.name:c for c in changes}
     if operation.endswith("-begin"):
-        if set(context)!={"head", "source", "parent"} or set(selected)!={"ORIG_HEAD", head}:
+        if set(context)!={"head", "source", "parent", "attributes"} or set(selected)!={"ORIG_HEAD", head}:
             raise ValueError("invalid replay begin metadata")
-        ids = {key:ObjectId(value, repo.object_format) for key,value in context.items()}
+        ids = {key:ObjectId(context[key], repo.object_format) for key in ("head", "source", "parent")}
+        attributes=context["attributes"]
+        if attributes is not None and (not isinstance(attributes,str) or not re.fullmatch(r"[0-9a-f]{64}",attributes)):
+            raise ValueError("invalid replay attribute snapshot")
         if selected[head].before is not None or selected[head].after!=ids["source"].hex.encode()+b"\n":
             raise ValueError("invalid replay source metadata")
         if selected["ORIG_HEAD"].after!=ids["head"].hex.encode()+b"\n" or new_oid is not None or remove_index:

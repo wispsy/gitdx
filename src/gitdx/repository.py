@@ -129,6 +129,30 @@ class Repository:
         from .merge import recover_merge
         return recover_merge(self)
 
+    def plan_cherry_pick(self, revision, *, expected_head, limits=None):
+        from .replay import plan_cherry_pick
+        return plan_cherry_pick(self,revision,expected_head=expected_head,limits=limits)
+
+    def apply_cherry_pick(self, plan):
+        from .replay import apply_cherry_pick
+        return apply_cherry_pick(self,plan)
+
+    def finish_cherry_pick(self, **options):
+        from .replay import finish_cherry_pick
+        return finish_cherry_pick(self,**options)
+
+    def plan_abort_cherry_pick(self, *, discard_tracked=False):
+        from .replay import plan_abort_cherry_pick
+        return plan_abort_cherry_pick(self,discard_tracked=discard_tracked)
+
+    def abort_cherry_pick(self, plan):
+        from .replay import abort_cherry_pick
+        return abort_cherry_pick(self,plan)
+
+    def recover_replay(self):
+        from .replay import recover_replay
+        return recover_replay(self)
+
     def plan_reset(self, revision, **options):
         from .reset_restore import plan_reset
         return plan_reset(self,revision,**options)
