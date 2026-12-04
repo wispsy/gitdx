@@ -162,6 +162,16 @@ class RebaseExecutionTests(unittest.TestCase):
             with self.assertRaises(ObjectLimitExceeded):repo.apply_rebase(selected)
             self.assertEqual(snapshot(repo),before)
 
+    def test_large_committer_metadata_refuses_without_creating_state_or_objects(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo,base,onto,commits=fixture(Path(tmp)/"repo")
+            identity=b"Name"+b"x"*65536+b" <name@example.invalid> 1800000000 +0000"
+            selected=plan(repo,base,onto,commits,committers=(identity,)*len(commits),
+                          limits=RebaseLimits(max_state_bytes=4096))
+            before=snapshot(repo)
+            with self.assertRaises(ObjectLimitExceeded):repo.apply_rebase(selected)
+            self.assertEqual(snapshot(repo),before)
+
 
 class RebaseRecoveryTests(unittest.TestCase):
     def test_resolution_checkpoint_interruption_retains_selected_bytes_and_mapping(self):
