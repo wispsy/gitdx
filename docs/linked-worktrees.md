@@ -8,6 +8,9 @@ only when the complete relationship agrees with the selected roots. Missing,
 moved, foreign or redirected layouts refuse; inspection never repairs them.
 Static checks assume owner-controlled directories, not hostile concurrent path
 replacement.
+Ownership is checked against the effective UID where the platform supplies one.
+On Windows, the caller must establish ownership/control of the selected roots;
+this reader does not inspect Windows ACL ownership or establish a security sandbox.
 
 ```python
 from gitdx import LinkedWorktreeReader
