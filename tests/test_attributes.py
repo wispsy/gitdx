@@ -162,7 +162,7 @@ for source in ("tree", "index", "worktree"):
             outside = root / 'ambient'
             outside.write_bytes(b'* external\n')
             config = repo.git_dir / 'config'
-            config.write_bytes(config.read_bytes() + b'[core]\nattributesFile=' + os.fsencode(outside) + b'\n')
+            config.write_bytes(config.read_bytes() + b'[core]\nattributesFile=' + outside.as_posix().encode('utf-8') + b'\n')
             before = snapshot(root)
             self.assertEqual(repo.resolve_attributes(['file'], ['external'], source='worktree')[0].values[0].state,
                              AttributeState.UNSPECIFIED)
