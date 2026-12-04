@@ -109,7 +109,8 @@ def _replay_record(repo, operation, context, changes, new_oid, remove_index):
         if abort and type(context["discard_tracked"]) is not bool:raise ValueError("invalid replay discard selection")
         if head not in selected or selected[head].after is not None or selected[head].before is None:
             raise ValueError("invalid replay completion metadata")
-        ObjectId(selected[head].before.rstrip(b"\n").decode("ascii"),repo.object_format)
+        source=ObjectId(selected[head].before.removesuffix(b"\n").decode("ascii"),repo.object_format)
+        if selected[head].before!=source.hex.encode()+b"\n":raise ValueError("invalid replay completion source")
         if abort:
             if set(selected)!={"ORIG_HEAD",head} or new_oid is not None:raise ValueError("invalid replay abort metadata")
         elif new_oid is None or len(selected)!=2 or remove_index:

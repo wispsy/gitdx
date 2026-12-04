@@ -55,8 +55,11 @@ def _attributes(repo):
     return None
 
 
+def _head_name(operation):return "CHERRY_PICK_HEAD" if operation=="cherry-pick" else "REVERT_HEAD"
+
+
 def _plan(repo, revision, operation, *, expected_head, limits=None):
-    if operation!="cherry-pick":raise ValueError("unknown replay operation")
+    if operation not in ("cherry-pick","revert"):raise ValueError("unknown replay operation")
     limits=limits or MergeLimits()
     if not isinstance(limits,MergeLimits):raise TypeError("select MergeLimits for replay")
     _profile(repo);head=repo.refs.resolve().oid
@@ -69,7 +72,8 @@ def _plan(repo, revision, operation, *, expected_head, limits=None):
     parent=selected.parents[0];original,parent_size=read_commit(repo,parent)
     if selected.tree==original.tree:raise UnsupportedFormat("empty source changes are outside the replay profile")
     budget=_Budget(limits.checkout);budget.add(size);budget.add(parent_size)
-    overlay,index,conflicts,working=_merge_entries(repo,parent,head,source,limits,budget=budget,label=b"CHERRY_PICK_HEAD")
+    base,other=(parent,source) if operation=="cherry-pick" else (source,parent)
+    overlay,index,conflicts,working=_merge_entries(repo,base,head,other,limits,budget=budget,label=_head_name(operation).encode("ascii"))
     if not conflicts and {e.path:(e.oid,e.mode) for e in index.entries}==_tree(repo,head,limits.checkout,budget):
         raise UnsupportedFormat("replay would be empty; no operation was started")
     checkout=_snapshot(repo,overlay,working,limits.checkout)
@@ -86,7 +90,7 @@ def _plan(repo, revision, operation, *, expected_head, limits=None):
     checkout=replace(checkout,new_index=index.encode(repo.index.limits),changes=tuple(changes[p] for p in sorted(changes)),
                      before=tuple(sorted(before.items())),after=tuple(sorted(after.items())))
     git_changes=(MetadataChange("ORIG_HEAD",metadata(repo,"ORIG_HEAD"),head.hex.encode()+b"\n"),
-                 MetadataChange("CHERRY_PICK_HEAD",None,source.hex.encode()+b"\n"))
+                 MetadataChange(_head_name(operation),None,source.hex.encode()+b"\n"))
     context={"head":head.hex,"source":source.hex,"parent":parent.hex,"attributes":attributes}
     mutation=make_mutation(repo,checkout,operation+"-begin",metadata_changes=git_changes,context=context)
     if (clean.old_index,clean.head,clean.config)!=(checkout.old_index,checkout.head,checkout.config) or _attributes(repo)!=attributes:
@@ -98,6 +102,11 @@ def _plan(repo, revision, operation, *, expected_head, limits=None):
 def plan_cherry_pick(repo, revision, *, expected_head, limits=None):
     """Preview one single-parent commit applied to the explicit destination."""
     return _plan(repo,revision,"cherry-pick",expected_head=expected_head,limits=limits)
+
+
+def plan_revert(repo, revision, *, expected_head, limits=None):
+    """Preview reversing one single-parent commit at an explicit destination."""
+    return _plan(repo,revision,"revert",expected_head=expected_head,limits=limits)
 
 
 def _apply(repo, plan, operation):
@@ -113,9 +122,12 @@ def _apply(repo, plan, operation):
 def apply_cherry_pick(repo, plan):return _apply(repo,plan,"cherry-pick")
 
 
+def apply_revert(repo, plan):return _apply(repo,plan,"revert")
+
+
 def _active(repo, operation):
     for name in ("operation-state","checkout-state","merge-state","ref-transaction-state",
-                 "MERGE_HEAD","REVERT_HEAD","rebase-merge","rebase-apply","sequencer"):
+                 "MERGE_HEAD","REVERT_HEAD" if operation=="cherry-pick" else "CHERRY_PICK_HEAD","rebase-merge","rebase-apply","sequencer"):
         path=repo.git_dir/name;check_path(repo.git_dir,path)
         if path.exists():raise CheckoutRecoveryRequired("recover the pending repository operation first")
     loaded,record,changes,oid=load_mutation(repo,state_name="replay-state")
@@ -166,7 +178,7 @@ def _finish(repo, operation, *, author, committer, message, expected_head, expec
     overlay=_Overlay(repo.objects)
     for value in (*objects,raw):overlay.write(value)
     checkout=_empty_plan(repo,loaded,index_bytes or Index(format=repo.object_format).encode())
-    name="CHERRY_PICK_HEAD"
+    name=_head_name(operation)
     mutation=make_mutation(replace(repo,objects=overlay),checkout,operation+"-finish",metadata_changes=(MetadataChange(name,metadata(repo,name),None),),
         new_oid=oid,context={"replay_token":loaded[0]["token"]})
     def validate():
@@ -180,6 +192,9 @@ def _finish(repo, operation, *, author, committer, message, expected_head, expec
 
 
 def finish_cherry_pick(repo, **options):return _finish(repo,"cherry-pick",**options)
+
+
+def finish_revert(repo, **options):return _finish(repo,"revert",**options)
 
 
 def _plan_abort(repo, operation, *, discard_tracked=False):
@@ -212,6 +227,9 @@ def _plan_abort(repo, operation, *, discard_tracked=False):
 def plan_abort_cherry_pick(repo, *, discard_tracked=False):return _plan_abort(repo,"cherry-pick",discard_tracked=discard_tracked)
 
 
+def plan_abort_revert(repo, *, discard_tracked=False):return _plan_abort(repo,"revert",discard_tracked=discard_tracked)
+
+
 def _abort(repo, plan, operation):
     if not isinstance(plan,MutationPlan) or plan.operation!=operation+"-abort":raise TypeError("review an abort plan for the selected replay operation")
     context=json.loads(plan.context)
@@ -222,6 +240,9 @@ def _abort(repo, plan, operation):
 
 
 def abort_cherry_pick(repo, plan):return _abort(repo,plan,"cherry-pick")
+
+
+def abort_revert(repo, plan):return _abort(repo,plan,"revert")
 
 
 def recover_replay(repo):

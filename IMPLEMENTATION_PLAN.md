@@ -1,15 +1,15 @@
 # Gitdx → Gitcx implementation plan
 
-## DX-32A single-commit replay (3 December 2026)
+## DX-32A/B single-commit replay (3 December 2026)
 
-[Cherry-pick APIs](docs/replay.md) add pure bounded single-commit plans, native
-conflict stages, explicit single-parent completion and guarded abort/recovery.
+[Cherry-pick and revert APIs](docs/replay.md) add pure bounded single-commit plans,
+native conflict stages, explicit single-parent completion and guarded abort/recovery.
 Replay uses its own active state and version-2 journal while existing version-1
 merge/reset/restore journals remain recoverable. Source and independently
 installed wheel/sdist qualification include native comparisons, refusal/fault
-fixtures and a separate no-helper worker for both hashes. Revert is the selected
-next slice; other advanced workstreams retain their decision gates. Publication
-and deployment are separate.
+fixtures and separate no-helper workers for both hashes. Revert preserves later
+history by reversing the selected change in a new commit. Other advanced
+workstreams retain their decision gates. Publication and deployment are separate.
 
 ## DX-34 bare merge planning (2 December 2026)
 
