@@ -40,7 +40,7 @@ basename patterns, `*`, `?`, component `**`, simple bracket ranges/classes,
 backslash literals and C-quoted patterns with standard/three-digit octal byte
 escapes. Directory patterns match directory queries ending in `/`; they do not
 implicitly recurse. POSIX classes/collation, custom macros, negative patterns,
-malformed syntax and reserved computed `builtin_` attributes refuse rather
+NUL-containing sources, malformed syntax and reserved computed `builtin_` attributes refuse rather
 than approximate. `core.ignoreCase=true` is outside this first profile.
 Physical Windows source paths retain the portable filesystem checks.
 
