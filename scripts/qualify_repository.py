@@ -41,7 +41,8 @@ CHECKS=('native-objects', 'packed-read', 'delta-ofs', 'delta-ref', 'packed-refs'
  'maintenance-native','maintenance-recovery','maintenance-concurrency','maintenance-no-git',
  'translation-native','translation-policy','translation-no-git',
  'hosting-api-public','hosting-concurrent','hosting-budget','hosting-no-git',
- 'linked-worktree-native','linked-worktree-policy','linked-worktree-no-git')
+ 'linked-worktree-native','linked-worktree-policy','linked-worktree-no-git',
+ 'submodules-native','submodules-policy','submodules-no-git')
 if confined_storage_supported():CHECKS+=('ingestion-confinement',)
 CAPABILITIES=('objects.native', 'storage.loose', 'storage.pack-index-v2', 'storage.delta-ofs-ref',
  'refs.files-packed', 'worktree.index-stage-status', 'worktree.checkout', 'history.commit',
@@ -49,7 +50,8 @@ CAPABILITIES=('objects.native', 'storage.loose', 'storage.pack-index-v2', 'stora
  'transfer.fetch-local-http', 'protocol.push-records', 'transfer.push-local', 'transfer.push-http',
  'worktree.merge-two-parent', 'worktree.cherry-pick', 'worktree.revert', 'merge.bare-plans', 'merge.bare-publication', 'worktree.reset-restore', 'receive.quarantine-policy',
  'refs.coordinated-multi-update', 'receive.ingestion-validation','repository.reftable','protocol.upload-pack',
- 'refs.reftable-write', 'storage.maintenance', 'hosting.api-v1', 'repository.linked-worktrees-read')
+ 'refs.reftable-write', 'storage.maintenance', 'hosting.api-v1', 'repository.linked-worktrees-read',
+ 'repository.submodules-read')
 if confined_storage_supported():CAPABILITIES+=('receive.untrusted-sha256',)
 
 
@@ -129,8 +131,11 @@ def make_fixture(root,format):
     table_refs=git(table_root,'for-each-ref','--format=%(refname) %(objectname)').decode().splitlines()
     linked=root/'linked-native';git(source,'worktree','add','--detach',str(linked),old)
     git(linked,'update-ref','refs/worktree/selected',old)
+    module_blob=git(source,'hash-object','-w','--stdin',data=b'[submodule "library"]\npath=library\nurl=../library\n').strip()
+    module_tree=git(source,'mktree',data=b'100644 blob '+module_blob+b'\t.gitmodules\n160000 commit '+old.encode()+b'\tlibrary\n').strip().decode()
     return {'root':str(source),'format':format.value,'tip':tip,'old':old,'objects':objects,'indexed':indexed,
             'linked':str(linked),
+            'module_tree':module_tree,
             'reftable':{'root':str(table_root),'refs':table_refs},
             'revisions':revisions,'bases':[oid.decode() for oid in bases],'left':left,'right':right,'disconnected':other,
             'diff_old':diff_old,'diff_new':diff_new,'diffs':diffs}
@@ -147,6 +152,10 @@ def runtime(spec):
         linked.log()[0].oid!=ObjectId(spec['old'],format)):
         raise RuntimeError('no-Git linked-worktree routing/history mismatch')
     linked.objects.read(ObjectId(spec['tip'],format))
+    modules=gitdx.inspect_submodules(repo,ObjectId(spec['module_tree'],format),metadata=True)
+    if (len(modules.gitlinks)!=1 or modules.gitlinks[0].path!=b'library' or
+        str(modules.gitlinks[0].oid)!=spec['old'] or modules.modules[0].url!='../library'):
+        raise RuntimeError('no-Git gitlink/metadata inspection mismatch')
     if before!=(snapshot(repo.git_dir),snapshot(Path(spec['linked']))):
         raise RuntimeError('linked-worktree inspection changed the fixture')
     from contextlib import nullcontext
@@ -587,7 +596,7 @@ def qualification_regressions():
     """The mandatory regression cases backing the advertised fixture checks."""
     from importlib import import_module
     loader=unittest.defaultTestLoader
-    modules=('test_linked_worktree','test_revert','test_cherry_pick','test_replay_recovery','test_merge','test_bare_merge','test_bare_merge_publication',
+    modules=('test_submodules','test_linked_worktree','test_revert','test_cherry_pick','test_replay_recovery','test_merge','test_bare_merge','test_bare_merge_publication',
              'test_filesystem_publication','test_qualification_driver','test_reset_restore',
              'test_receive','test_receive_guard','test_ref_transaction','test_reftable',
              'test_reftable_writer','test_maintenance','test_translation',

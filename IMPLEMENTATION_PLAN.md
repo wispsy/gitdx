@@ -1,5 +1,15 @@
 # Gitdx → Gitcx implementation plan
 
+## DX-32F gitlink inspection (3 December 2026)
+
+[Tree gitlinks and selected submodule metadata](docs/submodules.md) are bounded,
+read-only inputs. Exact byte paths/OIDs survive absent child commits; optional
+UTF-8 `.gitmodules` metadata must uniquely correspond to the selected tree.
+Inspection neither opens children nor interprets URLs as network/filesystem
+instructions. Native both-hash fixtures and unchanged snapshots cover nested,
+uninitialized/old-form, missing and hostile layouts. Installed qualification
+and its empty-PATH worker include this separately selected inspection profile.
+
 ## DX-32E linked-worktree inspection (3 December 2026)
 
 The separately selected [linked-worktree reader](docs/linked-worktrees.md) validates

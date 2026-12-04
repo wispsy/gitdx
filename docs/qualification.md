@@ -35,6 +35,12 @@ linked operations and worktree-specific configuration stay refused. Both-hash
 native fixtures, bounded/hostile metadata checks, unchanged byte/mode snapshots
 and a separate empty-PATH worker back the read-only capability.
 
+Read-only [gitlink inspection](submodules.md) preserves exact tree paths/OIDs
+and separately selects inert `.gitmodules` metadata. Native raw tree/config
+comparisons, missing/hostile/old-form layouts, bounded refusal and unchanged
+snapshots back source and installed evidence. Its empty-PATH worker opens no
+child repository and uses no URL or executable helper.
+
 ## Native and installed matrix
 
 `scripts/qualify_repository.py` requires Git and uv; a missing oracle cannot turn

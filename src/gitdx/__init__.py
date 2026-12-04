@@ -6,6 +6,7 @@ from .filesystem import UnsafePath
 from .object_store import LooseObjectStore, MissingObject, ObjectLimitExceeded, ObjectStore, StoreLimits
 from .repository import Repository, RepositoryNotFound
 from .linked_worktree import LinkedWorktreeReader
+from .submodules import Gitlink, SubmoduleInspection, SubmoduleLimits, SubmoduleMetadata, inspect_submodules
 from .config import Config, ConfigEntry, RepositoryConfig, parse_config, parse_values, read_config
 from .names import InvalidRef
 from .refs import DirectRef, FilesRefStore, RefConflict, RefLocked, RefStore, ResolvedRef, SymbolicRef
@@ -62,6 +63,7 @@ __all__ = ["LinkedWorktreeReader", "Blob", "Commit", "GitdxError", "Header", "In
            "ObjectLimitExceeded", "ObjectStore", "StoreLimits", "Repository", "RepositoryNotFound", "InvalidRef",
            "DirectRef", "FilesRefStore", "RefConflict", "RefLocked", "RefStore", "ResolvedRef", "SymbolicRef"]
 __all__ += ["Index", "IndexEntry", "IndexExtension", "IndexFile", "IndexLimits", "IndexLocked", "IndexStat", "InvalidIndex"]
+__all__ += ["Gitlink", "SubmoduleInspection", "SubmoduleLimits", "SubmoduleMetadata", "inspect_submodules"]
 __all__ += ['InvalidReftable','Reftable','ReftableLimits','ReftableRefStore']
 __all__ += ['ReftableChange','ReftableWriteInterrupted','ReftableWriteResult','ReftableWriter']
 __all__ += ['UploadPack','UploadPackLimits']

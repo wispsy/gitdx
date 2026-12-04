@@ -66,6 +66,7 @@ _PROFILES=(
     ('repository.reftable', 'supported', 'Bounded read-only v1/v2 reftable stacks, exact-case refs and backend selection', ('reftable-native','reftable-corruption','reftable-no-git')),
     ('refs.reftable-write', 'supported' if sys.platform in ('linux','darwin','win32') else 'unsupported', 'Explicit trusted-local reftable writer with atomic stack snapshots, log-preserving compaction and guarded publication recovery; default mutations stay refused', ('reftable-write-native','reftable-write-atomic','reftable-write-recovery','reftable-write-no-git')),
     ('repository.linked-worktrees-read', 'supported', 'Explicit read-only native linked layout with a caller-selected common directory, shared/private refs and history', ('linked-worktree-native','linked-worktree-policy','linked-worktree-no-git')),
+    ('repository.submodules-read', 'supported', 'Bounded exact tree gitlinks and explicitly selected inert UTF-8 .gitmodules metadata; no child opening, URL access or mutation', ('submodules-native','submodules-policy','submodules-no-git')),
     ('repository.linked-worktrees', 'unsupported', 'Ordinary discovery, linked index/ref/worktree mutation and lifecycle changes are refused', ()),
     ('attributes.conversion', 'unsupported', 'External filters, text conversion and encoding drivers never execute', ()),
     ('refs.atomic-multi-update', 'unsupported', 'Single-ref transactions do not promise atomic multi-ref visibility', ()),

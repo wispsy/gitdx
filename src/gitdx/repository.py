@@ -81,6 +81,10 @@ class Repository:
         from .diff import diff_trees
         return diff_trees(self, old_tree, new_tree, **options)
 
+    def inspect_submodules(self, tree, *, metadata=False, limits=None):
+        from .submodules import inspect_submodules
+        return inspect_submodules(self, tree, metadata=metadata, limits=limits)
+
     def resolve(self, revision, *, limits=None):
         from .revisions import resolve_revision
         return resolve_revision(self, revision, limits=limits)

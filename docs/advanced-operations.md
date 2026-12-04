@@ -5,7 +5,7 @@ The unimplemented follow-ups are contracts, not supported capabilities.
 The current [capability registry](../src/gitdx/capabilities.py), installed
 qualification and existing refusal behavior remain authoritative. The first
 selected implementations include [single-commit cherry-pick and revert](replay.md)
-and [read-only linked-worktree inspection](linked-worktrees.md).
+and read-only [linked-worktree](linked-worktrees.md) and [gitlink](submodules.md) inspection.
 Other workstreams require their own selection before implementation.
 
 ## Existing foundation and common requirements
@@ -67,7 +67,7 @@ All mutating follow-ups must meet these requirements:
 | [DX-32C](https://github.com/wispsy/gitdx/issues/107) | Bounded linear rebase | DX-32A, DX-32B | Separate history policy |
 | [DX-32D](https://github.com/wispsy/gitdx/issues/108) | Tracked-only stash capture/apply | DX-10, DX-17, DX-25, DX-27 | Separate preservation policy |
 | [DX-32E](https://github.com/wispsy/gitdx/issues/109) | Read-only linked-worktree layout | DX-03, DX-10 | Selected; [reader API](linked-worktrees.md) |
-| [DX-32F](https://github.com/wispsy/gitdx/issues/110) | Read-only gitlinks and submodule metadata | DX-09, DX-13 | Separate inspection selection |
+| [DX-32F](https://github.com/wispsy/gitdx/issues/110) | Read-only gitlinks and submodule metadata | DX-09, DX-13 | Selected; [inspection API](submodules.md) |
 | [DX-32G](https://github.com/wispsy/gitdx/issues/111) | Cone sparse checkout with a full index | DX-05, DX-09, DX-17 | Separate index/layout policy |
 | [DX-32H](https://github.com/wispsy/gitdx/issues/112) | Read-only attribute resolution | DX-09, DX-14 | Separate matching selection |
 
