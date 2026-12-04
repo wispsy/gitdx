@@ -290,6 +290,7 @@ class _Context:
 
     def parse(self, data, base):
         if len(data) > self.limits.max_file_bytes:raise ObjectLimitExceeded('attribute source file byte budget exceeded')
+        if b'\0' in data:raise UnsupportedFormat('NUL in attribute source')
         result = []
         for line in data.removeprefix(b'\xef\xbb\xbf').split(b'\n'):
             line = line.strip(b' \t\r')

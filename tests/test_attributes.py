@@ -31,6 +31,29 @@ def indexed(repo, files):
 
 
 class AttributeTests(unittest.TestCase):
+    def test_nul_sources_refuse_in_each_view_and_local_info_without_changes(self):
+        for format in ObjectFormat:
+            with self.subTest(format=format), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                repo = Repository.init(root, object_format=format)
+                for local_info in (False, True):
+                    data = b'* value=before\0after\n'
+                    regular = b'* value=clean\n' if local_info else data
+                    indexed(repo, {b'.gitattributes': regular})
+                    (root / '.gitattributes').write_bytes(regular)
+                    commit = commit_tree(repo, {b'.gitattributes': regular})
+                    tree = repo.resolve(commit.hex + '^{tree}')
+                    if local_info:
+                        info = repo.git_dir / 'info/attributes'
+                        info.parent.mkdir(exist_ok=True)
+                        info.write_bytes(data)
+                    before = snapshot(root)
+                    for source in ('worktree', 'index', 'tree'):
+                        with self.subTest(source=source, local_info=local_info), self.assertRaisesRegex(UnsupportedFormat, 'NUL'):
+                            repo.resolve_attributes(['file'], ['value'], source=source,
+                                                    **({'tree': tree} if source == 'tree' else {}))
+                        self.assertEqual(snapshot(root), before)
+
     def test_separate_empty_path_worker_for_each_selected_view(self):
         for format in ObjectFormat:
             with self.subTest(format=format), tempfile.TemporaryDirectory() as tmp:
