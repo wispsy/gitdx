@@ -91,9 +91,12 @@ def _replay_record(repo, operation, context, changes, new_oid, remove_index):
     head = "CHERRY_PICK_HEAD" if operation.startswith("cherry-pick-") else "REVERT_HEAD"
     selected = {c.name:c for c in changes}
     if operation.endswith("-begin"):
-        if set(context)!={"head", "source", "parent"} or set(selected)!={"ORIG_HEAD", head}:
+        if set(context)!={"head", "source", "parent", "attributes"} or set(selected)!={"ORIG_HEAD", head}:
             raise ValueError("invalid replay begin metadata")
-        ids = {key:ObjectId(value, repo.object_format) for key,value in context.items()}
+        ids = {key:ObjectId(context[key], repo.object_format) for key in ("head", "source", "parent")}
+        attributes=context["attributes"]
+        if attributes is not None and (not isinstance(attributes,str) or not re.fullmatch(r"[0-9a-f]{64}",attributes)):
+            raise ValueError("invalid replay attribute snapshot")
         if selected[head].before is not None or selected[head].after!=ids["source"].hex.encode()+b"\n":
             raise ValueError("invalid replay source metadata")
         if selected["ORIG_HEAD"].after!=ids["head"].hex.encode()+b"\n" or new_oid is not None or remove_index:
@@ -106,7 +109,8 @@ def _replay_record(repo, operation, context, changes, new_oid, remove_index):
         if abort and type(context["discard_tracked"]) is not bool:raise ValueError("invalid replay discard selection")
         if head not in selected or selected[head].after is not None or selected[head].before is None:
             raise ValueError("invalid replay completion metadata")
-        ObjectId(selected[head].before.rstrip(b"\n").decode("ascii"),repo.object_format)
+        source=ObjectId(selected[head].before.removesuffix(b"\n").decode("ascii"),repo.object_format)
+        if selected[head].before!=source.hex.encode()+b"\n":raise ValueError("invalid replay completion source")
         if abort:
             if set(selected)!={"ORIG_HEAD",head} or new_oid is not None:raise ValueError("invalid replay abort metadata")
         elif new_oid is None or len(selected)!=2 or remove_index:

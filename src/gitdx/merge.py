@@ -115,12 +115,12 @@ def _stages(path, values):
                  for stage,value in enumerate(values,1) if value is not None)
 
 
-def _markers(ours, theirs):
+def _markers(ours, theirs, label=b"MERGE_HEAD"):
     def terminated(data):return data+(b"\n" if data and not data.endswith(b"\n") else b"")
-    return b"<<<<<<< HEAD\n"+terminated(ours)+b"=======\n"+terminated(theirs)+b">>>>>>> MERGE_HEAD\n"
+    return b"<<<<<<< HEAD\n"+terminated(ours)+b"=======\n"+terminated(theirs)+b">>>>>>> "+label+b"\n"
 
 
-def _merge_entries(repo, base, head, other, limits, *, markers=True, trees=None, budget=None):
+def _merge_entries(repo, base, head, other, limits, *, markers=True, trees=None, budget=None, label=b"MERGE_HEAD"):
     """Merge native tree entries without selecting a working tree or publishing."""
     budget=budget or _Budget(limits.checkout)
     original,ours,theirs=trees if trees is not None else (_tree(repo,oid,limits.checkout,budget) for oid in (base,head,other))
@@ -152,7 +152,7 @@ def _merge_entries(repo, base, head, other, limits, *, markers=True, trees=None,
                 if merged is not None:result=(overlay.write(Blob(merged).to_raw()),mode)
                 elif kind=="content" and markers:
                     if len(b)+len(c)+48>limits.checkout.max_file_bytes:raise ObjectLimitExceeded("merge conflict output exceeded")
-                    data=_markers(b,c)
+                    data=_markers(b,c,label)
                     if len(data)>limits.checkout.max_file_bytes:raise ObjectLimitExceeded("merge conflict output exceeded")
                     working[path]=(overlay.write(Blob(data).to_raw()),left[1])
             if result is None:

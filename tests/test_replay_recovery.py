@@ -21,7 +21,7 @@ def begin(repo, kind, head, source, parent):
     return make_mutation(repo, repo.plan_checkout(source), kind+"-begin",
         metadata_changes=(MetadataChange("ORIG_HEAD", metadata(repo,"ORIG_HEAD"), head.hex.encode()+b"\n"),
                           MetadataChange(name, None, source.hex.encode()+b"\n")),
-        context={"head":head.hex, "source":source.hex, "parent":parent.hex})
+        context={"head":head.hex, "source":source.hex, "parent":parent.hex, "attributes":None})
 
 
 def finish(repo, kind, oid):
