@@ -43,6 +43,7 @@ from .receive import (ReceiveInterrupted, ReceiveLimits, ReceiveOutcome, Receive
 from .transfers import (CloneIncomplete, FetchFailure, FetchInterrupted, FetchResult, FetchTransport, LocalTransport,
                         TransferCancelled, TransferControl, TransferError, TransferLimits, TransferTimeout, clone, fetch)
 from .http_transport import HTTPAuthorization, SmartHTTPTransport
+from .replay import ReplayPlan, ReplayResult
 from .capabilities import CapabilityState, QualificationEvidence, capability_report, implementation_digest, runtime_toolchain
 from .push_protocol import (CommandStatus, PushCommand, PushRequest, ReportOption, ReportStatus, encode_push_request,
                             encode_report_status, negotiate_push, parse_push_request, parse_report_status)
@@ -74,6 +75,7 @@ __all__ += ["BlobDiff", "DiffHunk", "DiffLimits", "DiffLine", "FileDiff", "diff_
 __all__ += ["AmbiguousRevision", "RevisionLimits", "RevisionNotFound", "UnsupportedRevision", "resolve_revision"]
 __all__ += ["is_ancestor", "merge_bases"]
 __all__ += ["MergeConflict", "MergeLimits", "MergePlan", "MergeResult"]
+__all__ += ["ReplayPlan", "ReplayResult"]
 __all__ += ["BareMergeLimits", "BareMergePlan", "MergeMethod", "MergeRefused", "PreparedMerge"]
 __all__ += ["MutationPlan", "MutationResult"]
 __all__ += ["ResetPlan", "RestorePlan"]

@@ -5,6 +5,7 @@ from dataclasses import dataclass, replace
 import hashlib
 import json
 import os
+import re
 
 from .checkout import (CheckoutConflict, CheckoutPlan, CheckoutRecoveryRequired,
                        _index_bytes)
@@ -16,7 +17,9 @@ from .objects import ObjectId
 from .refs import DirectRef, SymbolicRef
 
 STATE = "operation-state"
-ALLOWED = frozenset(("merge-begin", "merge-finish", "merge-abort", "reset", "restore"))
+LEGACY = frozenset(("merge-begin", "merge-finish", "merge-abort", "reset", "restore"))
+REPLAY = frozenset(kind+"-"+phase for kind in ("cherry-pick", "revert") for phase in ("begin", "finish", "abort"))
+ALLOWED = LEGACY | REPLAY
 MAX_OPERATION = 4 * 1024 * 1024
 
 
@@ -64,18 +67,54 @@ def _old_oid(plan):
     return value.oid if value is not None else None
 
 
-def _validate_metadata(repo, source, changes):
+def _validate_metadata(repo, source, changes, operation):
     names = set()
+    if operation in REPLAY:
+        head = "CHERRY_PICK_HEAD" if operation.startswith("cherry-pick-") else "REVERT_HEAD"
+        allowed = {source, head} if operation.endswith("-finish") else {"ORIG_HEAD", head}
+    else:
+        allowed = {"HEAD", "ORIG_HEAD", "MERGE_HEAD", "MERGE_MSG", source}
     for change in changes:
         if not isinstance(change, MetadataChange) or change.name in names:
             raise ValueError("duplicate or invalid mutation metadata")
-        if change.name not in {"HEAD", "ORIG_HEAD", "MERGE_HEAD", "MERGE_MSG", source}:
+        if change.name not in allowed:
             raise ValueError("mutation metadata is outside its selected ref and operation files")
         if change.name.startswith("refs/"):repo.refs._path(change.name)
         for data in (change.before, change.after):
             if data is not None and (not isinstance(data, bytes) or len(data)>MAX_OPERATION):
                 raise ValueError("mutation metadata must be bounded immutable bytes")
         names.add(change.name)
+
+
+def _replay_record(repo, operation, context, changes, new_oid, remove_index):
+    if operation not in REPLAY:return
+    head = "CHERRY_PICK_HEAD" if operation.startswith("cherry-pick-") else "REVERT_HEAD"
+    selected = {c.name:c for c in changes}
+    if operation.endswith("-begin"):
+        if set(context)!={"head", "source", "parent", "attributes"} or set(selected)!={"ORIG_HEAD", head}:
+            raise ValueError("invalid replay begin metadata")
+        ids = {key:ObjectId(context[key], repo.object_format) for key in ("head", "source", "parent")}
+        attributes=context["attributes"]
+        if attributes is not None and (not isinstance(attributes,str) or not re.fullmatch(r"[0-9a-f]{64}",attributes)):
+            raise ValueError("invalid replay attribute snapshot")
+        if selected[head].before is not None or selected[head].after!=ids["source"].hex.encode()+b"\n":
+            raise ValueError("invalid replay source metadata")
+        if selected["ORIG_HEAD"].after!=ids["head"].hex.encode()+b"\n" or new_oid is not None or remove_index:
+            raise ValueError("invalid replay begin publication")
+    else:
+        abort = operation.endswith("-abort")
+        keys = {"replay_token", "discard_tracked"} if abort else {"replay_token"}
+        if set(context)!=keys or not isinstance(context["replay_token"], str) or not re.fullmatch(r"[0-9a-f]{32}",context["replay_token"]):
+            raise ValueError("invalid replay completion context")
+        if abort and type(context["discard_tracked"]) is not bool:raise ValueError("invalid replay discard selection")
+        if head not in selected or selected[head].after is not None or selected[head].before is None:
+            raise ValueError("invalid replay completion metadata")
+        source=ObjectId(selected[head].before.removesuffix(b"\n").decode("ascii"),repo.object_format)
+        if selected[head].before!=source.hex.encode()+b"\n":raise ValueError("invalid replay completion source")
+        if abort:
+            if set(selected)!={"ORIG_HEAD",head} or new_oid is not None:raise ValueError("invalid replay abort metadata")
+        elif new_oid is None or len(selected)!=2 or remove_index:
+            raise ValueError("invalid replay finish publication")
 
 
 def make_mutation(repo, checkout, operation, *, metadata_changes=(), new_oid=None, context=None, remove_index=False):
@@ -91,15 +130,16 @@ def make_mutation(repo, checkout, operation, *, metadata_changes=(), new_oid=Non
         repo.refs._target(checkout.source_name, new_oid)
         changes += (MetadataChange(checkout.source_name, metadata(repo, checkout.source_name),
                                    new_oid.hex.encode("ascii")+b"\n"),)
-    _validate_metadata(repo, checkout.source_name, changes)
+    _validate_metadata(repo, checkout.source_name, changes, operation)
     data = json.dumps(context or {}, sort_keys=True, separators=(",", ":")).encode("ascii")
     if len(data)>MAX_OPERATION:raise CheckoutConflict("mutation context limit exceeded")
     if type(remove_index) is not bool:raise TypeError("index removal must be an explicit boolean")
+    _replay_record(repo, operation, json.loads(data), changes, new_oid, remove_index)
     return MutationPlan(checkout, operation, changes, new_oid, data, remove_index)
 
 
 def _operation(repo, plan):
-    return {"version":1, "name":plan.operation, "packed":_packed(repo), "remove_index":plan.remove_index,
+    return {"version":2 if plan.operation in REPLAY else 1, "name":plan.operation, "packed":_packed(repo), "remove_index":plan.remove_index,
             "new_oid":plan.new_oid.hex if plan.new_oid is not None else None,
             "git":[{"name":c.name, "before":c.before.hex() if c.before is not None else None,
                     "after":c.after.hex() if c.after is not None else None} for c in plan.metadata],
@@ -130,7 +170,7 @@ def _context(repo, receipt, *, state_name=STATE):
             result[key] = value
         return result
     record = json.loads(data, object_pairs_hook=unique)
-    if set(record)!={"version", "name", "packed", "new_oid", "git", "context", "remove_index"} or record["version"]!=1 or record["name"] not in ALLOWED or type(record["remove_index"]) is not bool:
+    if set(record)!={"version", "name", "packed", "new_oid", "git", "context", "remove_index"} or type(record["version"]) is not int or not isinstance(record["name"], str) or record["name"] not in ALLOWED or record["version"]!=(2 if record["name"] in REPLAY else 1) or type(record["remove_index"]) is not bool:
         raise ValueError("invalid operation manifest")
     if not isinstance(record["context"], dict) or not isinstance(record["git"], list) or len(record["git"])>5:
         raise ValueError("invalid operation metadata")
@@ -138,7 +178,7 @@ def _context(repo, receipt, *, state_name=STATE):
     for value in record["git"]:
         if set(value)!={"name", "before", "after"}:raise ValueError("invalid metadata fields")
         changes.append(MetadataChange(value["name"], *(bytes.fromhex(value[k]) if value[k] is not None else None for k in ("before", "after"))))
-    _validate_metadata(repo, receipt["source_name"], changes)
+    _validate_metadata(repo, receipt["source_name"], changes, record["name"])
     oid = ObjectId(record["new_oid"], repo.object_format) if record["new_oid"] is not None else None
     if oid is not None:
         repo.refs._target(receipt["source_name"], oid)
@@ -146,6 +186,7 @@ def _context(repo, receipt, *, state_name=STATE):
         if len(selected)!=1 or selected[0].after!=oid.hex.encode()+b"\n":raise ValueError("invalid selected ref mutation")
     elif any(c.name in (receipt["source_name"], "HEAD") for c in changes):
         raise ValueError("unexpected ref mutation")
+    _replay_record(repo, record["name"], record["context"], changes, oid, record["remove_index"])
     return record, tuple(changes), oid
 
 
@@ -175,18 +216,22 @@ def _guard(repo, receipt, refs, record, changes, oid, *, after=None):
 
 
 def _finalize(repo, receipt, record):
-    if record["name"]=="merge-begin":
-        destination = repo.git_dir/"merge-state";check_path(repo.git_dir, destination)
-        if destination.exists():raise CheckoutConflict("merge state already exists")
+    replay = record["name"] in REPLAY
+    state_name = "replay-state" if replay else "merge-state"
+    if record["name"]=="merge-begin" or replay and record["name"].endswith("-begin"):
+        destination = repo.git_dir/state_name;check_path(repo.git_dir, destination)
+        if destination.exists():raise CheckoutConflict("active operation state already exists")
         os.rename(repo.git_dir/STATE, destination)
         return False
     pending = False
-    if record["name"] in ("merge-finish", "merge-abort"):
-        if (repo.git_dir/"merge-state").exists():
-            active, _, _, _ = load_mutation(repo, state_name="merge-state")
-            if active[0]["token"]!=record["context"].get("merge_token"):
-                raise CheckoutConflict("active merge changed during completion")
-            pending = _complete(repo, active[0], state_name="merge-state")
+    if record["name"] in ("merge-finish", "merge-abort") or replay:
+        if (repo.git_dir/state_name).exists():
+            active, active_record, _, _ = load_mutation(repo, state_name=state_name)
+            token = "replay_token" if replay else "merge_token"
+            expected = record["name"].rsplit("-",1)[0]+"-begin"
+            if active[0]["token"]!=record["context"].get(token) or active_record["name"]!=expected:
+                raise CheckoutConflict("active operation changed during completion")
+            pending = _complete(repo, active[0], state_name=state_name)
     return _complete(repo, receipt, state_name=STATE) or pending
 
 

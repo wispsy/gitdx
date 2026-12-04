@@ -106,7 +106,7 @@ def require_no_ref_transaction(root):
 
 def _guard(store,*,recovering=False):
     store._profile()
-    for name in ('checkout-state','operation-state','merge-state'):
+    for name in ('checkout-state','operation-state','merge-state','replay-state'):
         path=store.path/name;check_path(store.path,path)
         if storage_exists(path):raise UnsupportedFormat('finish the pending repository operation before a ref transaction')
     if not recovering:require_no_ref_transaction(store.path)

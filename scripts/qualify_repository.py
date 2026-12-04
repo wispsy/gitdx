@@ -27,7 +27,9 @@ CHECKS=('native-objects', 'packed-read', 'delta-ofs', 'delta-ref', 'packed-refs'
  'ancestry-native', 'fetch-interop', 'fetch-v0', 'fetch-v1', 'fetch-v2', 'push-codec', 'push-local',
  'push-http', 'report-status-v1', 'report-status-v2', 'native-client-storage', 'native-index-pack',
  'corruption-resource', 'index-v2', 'refusal-index-required', 'replacement-refusal', 'merge-native',
- 'merge-conflicts', 'merge-recovery', 'merge-no-git',
+ 'merge-conflicts', 'merge-recovery', 'merge-no-git', 'replay-journal-recovery',
+ 'cherry-pick-native', 'cherry-pick-conflicts', 'cherry-pick-policy', 'cherry-pick-recovery', 'cherry-pick-no-git',
+ 'revert-native', 'revert-conflicts', 'revert-policy', 'revert-recovery', 'revert-no-git',
  'bare-merge-native', 'bare-merge-conflicts', 'bare-merge-budgets', 'bare-merge-no-git',
  'bare-merge-publication', 'bare-merge-races', 'bare-merge-recovery', 'reset-native', 'restore-native',
  'reset-restore-recovery', 'reset-restore-no-git', 'receive-native', 'receive-policy', 'receive-fault',
@@ -44,7 +46,7 @@ CAPABILITIES=('objects.native', 'storage.loose', 'storage.pack-index-v2', 'stora
  'refs.files-packed', 'worktree.index-stage-status', 'worktree.checkout', 'history.commit',
  'config.local', 'diff.trees-bytes', 'history.revisions', 'history.ancestry',
  'transfer.fetch-local-http', 'protocol.push-records', 'transfer.push-local', 'transfer.push-http',
- 'worktree.merge-two-parent', 'merge.bare-plans', 'merge.bare-publication', 'worktree.reset-restore', 'receive.quarantine-policy',
+ 'worktree.merge-two-parent', 'worktree.cherry-pick', 'worktree.revert', 'merge.bare-plans', 'merge.bare-publication', 'worktree.reset-restore', 'receive.quarantine-policy',
  'refs.coordinated-multi-update', 'receive.ingestion-validation','repository.reftable','protocol.upload-pack',
  'refs.reftable-write', 'storage.maintenance', 'hosting.api-v1')
 if confined_storage_supported():CAPABILITIES+=('receive.untrusted-sha256',)
@@ -194,6 +196,8 @@ def runtime(spec):
     repo.apply_checkout(repo.plan_checkout('main'))
     if repo.status() or (root/'qualified.bin').read_bytes()!=b'exact\0\xff\r\n$Id$':raise RuntimeError('post-gc write/status mismatch')
     runtime_merge(root.parent/'merge-profile',format)
+    runtime_cherry_pick(root.parent/'cherry-pick-profile',format)
+    runtime_revert(root.parent/'revert-profile',format)
     runtime_bare_merge(root.parent/'bare-merge-profile.git',format)
     runtime_reset_restore(root.parent/'reset-profile',format)
     transfers=runtime_transfers(repo,spec,new)
@@ -262,6 +266,59 @@ def runtime_merge(path,format):
     if Commit.from_bytes(repo.objects.read(oid).data,format).parents!=(ours,theirs) or repo.status():
         raise RuntimeError('no-Git merge publication mismatch')
     if file.read_bytes()!=base.replace(b'one',b'OURS').replace(b'five',b'THEIRS'):raise RuntimeError('no-Git merge content mismatch')
+
+
+def runtime_cherry_pick(path,format):
+    """Replay, single-parent completion and conflict abort without helpers."""
+    repo=Repository.init(path,object_format=format)
+    def node(data,parents=()):
+        blob=repo.objects.write(Blob(data).to_raw())
+        tree=repo.objects.write(gitdx.Tree((gitdx.TreeEntry(0o100644,b'file',blob),),format).to_raw())
+        return repo.objects.write(Commit.create(tree,author=IDENTITY,committer=IDENTITY,message=b'fixture',parents=parents).to_raw())
+    base=b'one\ntwo\nthree\nfour\nfive\n'
+    parent=node(base);ours=node(base.replace(b'one',b'OURS'),(parent,));source=node(base.replace(b'five',b'THEIRS'),(parent,))
+    repo.refs.update('refs/heads/main',ours,expected=None);repo.refs.update('refs/heads/source',source,expected=None)
+    repo.apply_checkout(repo.plan_checkout('main',overwrite_tracked=True))
+    if repo.apply_cherry_pick(repo.plan_cherry_pick('source',expected_head=ours)).state!='ready':
+        raise RuntimeError('no-Git cherry-pick did not prepare')
+    oid=repo.finish_cherry_pick(author=IDENTITY,committer=IDENTITY,message=b'picked',expected_head=ours,expected_source=source,resolved=True)
+    if Commit.from_bytes(repo.objects.read(oid).data,format).parents!=(ours,) or repo.status():
+        raise RuntimeError('no-Git cherry-pick publication mismatch')
+    if (path/'file').read_bytes()!=base.replace(b'one',b'OURS').replace(b'five',b'THEIRS'):
+        raise RuntimeError('no-Git cherry-pick content mismatch')
+    conflict=node(base.replace(b'one',b'CONFLICT'),(parent,))
+    if repo.apply_cherry_pick(repo.plan_cherry_pick(conflict,expected_head=oid)).state!='conflicted':
+        raise RuntimeError('no-Git cherry-pick conflict missing')
+    repo.abort_cherry_pick(repo.plan_abort_cherry_pick())
+    if repo.refs.resolve().oid!=oid or repo.refs.resolve('refs/heads/source').oid!=source or repo.status():
+        raise RuntimeError('no-Git cherry-pick abort/source preservation mismatch')
+
+
+def runtime_revert(path,format):
+    """Reverse a selected older commit, retain later edits, then abort a conflict."""
+    repo=Repository.init(path,object_format=format)
+    def node(data,parents=()):
+        blob=repo.objects.write(Blob(data).to_raw())
+        tree=repo.objects.write(gitdx.Tree((gitdx.TreeEntry(0o100644,b'file',blob),),format).to_raw())
+        return repo.objects.write(Commit.create(tree,author=IDENTITY,committer=IDENTITY,message=b'fixture',parents=parents).to_raw())
+    base=b'one\ntwo\nthree\nfour\nfive\n'
+    parent=node(base);source=node(base.replace(b'five',b'SELECTED'),(parent,))
+    ours=node(base.replace(b'one',b'OURS').replace(b'five',b'SELECTED'),(source,))
+    repo.refs.update('refs/heads/main',ours,expected=None);repo.refs.update('refs/heads/source',source,expected=None)
+    repo.apply_checkout(repo.plan_checkout('main',overwrite_tracked=True))
+    if repo.apply_revert(repo.plan_revert('source',expected_head=ours)).state!='ready':raise RuntimeError('no-Git revert did not prepare')
+    oid=repo.finish_revert(author=IDENTITY,committer=IDENTITY,message=b'reverted',expected_head=ours,expected_source=source,resolved=True)
+    if Commit.from_bytes(repo.objects.read(oid).data,format).parents!=(ours,) or repo.status():
+        raise RuntimeError('no-Git revert publication mismatch')
+    if (path/'file').read_bytes()!=base.replace(b'one',b'OURS'):raise RuntimeError('no-Git revert lost a later change')
+    try:repo.plan_revert(source,expected_head=oid)
+    except UnsupportedFormat:pass
+    else:raise RuntimeError('no-Git repeated revert did not refuse empty result')
+    conflict=node(base.replace(b'one',b'CONFLICT'),(parent,))
+    if repo.apply_revert(repo.plan_revert(conflict,expected_head=oid)).state!='conflicted':raise RuntimeError('no-Git revert conflict missing')
+    repo.abort_revert(repo.plan_abort_revert())
+    if repo.refs.resolve().oid!=oid or repo.refs.resolve('refs/heads/source').oid!=source or repo.status():
+        raise RuntimeError('no-Git revert abort/source preservation mismatch')
 
 
 def runtime_bare_merge(path,format):
@@ -516,7 +573,7 @@ def qualification_regressions():
     """The mandatory regression cases backing the advertised fixture checks."""
     from importlib import import_module
     loader=unittest.defaultTestLoader
-    modules=('test_merge','test_bare_merge','test_bare_merge_publication',
+    modules=('test_revert','test_cherry_pick','test_replay_recovery','test_merge','test_bare_merge','test_bare_merge_publication',
              'test_filesystem_publication','test_qualification_driver','test_reset_restore',
              'test_receive','test_receive_guard','test_ref_transaction','test_reftable',
              'test_reftable_writer','test_maintenance','test_translation',

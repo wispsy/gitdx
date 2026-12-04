@@ -1,10 +1,10 @@
 # Advanced local operation contracts
 
 DX-32 separates the advanced roadmap into independently selectable features.
-These are implementation contracts, not supported commands or capabilities.
+The unimplemented follow-ups are contracts, not supported capabilities.
 The current [capability registry](../src/gitdx/capabilities.py), installed
 qualification and existing refusal behavior remain authoritative. The first
-recommended implementation is single-commit cherry-pick, followed by revert.
+selected implementations are [single-commit cherry-pick and revert](replay.md).
 Other workstreams require their own selection before implementation.
 
 ## Existing foundation and common requirements
@@ -14,9 +14,13 @@ The owning implementation currently provides immutable local
 [checkout recovery](checkout.md), [configuration policy](configuration.md),
 files-ref compare-and-swap and [bounded maintenance](maintenance.md).
 `Repository` exposes those operations without a Git runtime. The shared
-`worktree_transaction` codec only recognizes merge/reset/restore operations and
-selected metadata files; it must be extended and qualified before another
-operation can use its recovery guarantees. Reusing the merge algorithm does
+`worktree_transaction` codec retains version-1 merge/reset/restore journals and
+adds version-2 single-commit replay begin/finish/abort journals. Replay begin
+retains a dedicated `replay-state` directory; completion binds to its exact
+token. Its metadata allowlist separates `CHERRY_PICK_HEAD` and `REVERT_HEAD`
+from merge state. Older installations refuse version-2 operations, so recover
+pending replay before downgrading. Public replay support and qualification are
+tracked by DX-32A/B; journal support alone enables no commands. Reusing the merge algorithm does
 not make its two-parent completion or `MERGE_HEAD` state suitable for replay.
 
 All mutating follow-ups must meet these requirements:
@@ -57,8 +61,8 @@ All mutating follow-ups must meet these requirements:
 
 | Task | Initial profile | Prerequisites | Selection |
 | --- | --- | --- | --- |
-| [DX-32A](https://github.com/wispsy/gitdx/issues/105) | One single-parent cherry-pick | DX-16, DX-17, DX-27 | Recommended first |
-| [DX-32B](https://github.com/wispsy/gitdx/issues/106) | One single-parent revert | DX-32A | Recommended second |
+| [DX-32A](https://github.com/wispsy/gitdx/issues/105) | One single-parent cherry-pick | DX-16, DX-17, DX-27 | Selected; source API |
+| [DX-32B](https://github.com/wispsy/gitdx/issues/106) | One single-parent revert | DX-32A | Selected; source API |
 | [DX-32C](https://github.com/wispsy/gitdx/issues/107) | Bounded linear rebase | DX-32A, DX-32B | Separate history policy |
 | [DX-32D](https://github.com/wispsy/gitdx/issues/108) | Tracked-only stash capture/apply | DX-10, DX-17, DX-25, DX-27 | Separate preservation policy |
 | [DX-32E](https://github.com/wispsy/gitdx/issues/109) | Read-only linked-worktree layout | DX-03, DX-10 | Separate layout selection |
