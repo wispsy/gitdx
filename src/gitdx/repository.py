@@ -85,6 +85,10 @@ class Repository:
         from .submodules import inspect_submodules
         return inspect_submodules(self, tree, metadata=metadata, limits=limits)
 
+    def resolve_attributes(self, paths, names, *, source, tree=None, info=True, limits=None):
+        from .attributes import resolve_attributes
+        return resolve_attributes(self, paths, names, source=source, tree=tree, info=info, limits=limits)
+
     def resolve(self, revision, *, limits=None):
         from .revisions import resolve_revision
         return resolve_revision(self, revision, limits=limits)

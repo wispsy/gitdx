@@ -41,6 +41,13 @@ comparisons, missing/hostile/old-form layouts, bounded refusal and unchanged
 snapshots back source and installed evidence. Its empty-PATH worker opens no
 child repository and uses no URL or executable helper.
 
+[Attribute resolution](attributes.md) compares explicit worktree/index/tree
+views with native NUL-delimited `check-attr`, including missing-source fallback,
+nested/info precedence, quoted byte patterns, four states and binary macro
+suppression. Refusal/budget/snapshot fixtures and separate empty-PATH workers
+back source and installed evidence. Conversion and the mutation allowlist are
+independent of these read-only results.
+
 ## Native and installed matrix
 
 `scripts/qualify_repository.py` requires Git and uv; a missing oracle cannot turn

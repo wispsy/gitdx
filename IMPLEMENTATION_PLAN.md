@@ -1,5 +1,16 @@
 # Gitdx → Gitcx implementation plan
 
+## DX-32H attribute inspection (3 December 2026)
+
+[Read-only attribute resolution](docs/attributes.md) selects worktree/index/tree
+and local info sources with explicit fallback and native per-attribute
+precedence. It retains four states, bounded byte patterns and the built-in
+binary macro. Aggregate source, traversal, matching and output budgets join
+the existing file/rule maxima. Native both-hash comparisons, refusal/preservation
+fixtures and source/installed empty-PATH workers back this inspection profile.
+Custom macros, case-insensitive matching and conversion remain outside it;
+existing mutation policy is unchanged.
+
 ## DX-32F gitlink inspection (3 December 2026)
 
 [Tree gitlinks and selected submodule metadata](docs/submodules.md) are bounded,
