@@ -145,6 +145,38 @@ class Repository:
         from .rebase import plan_rebase
         return plan_rebase(self,upstream,onto,**options)
 
+    def apply_rebase(self, plan):
+        from .rebase import apply_rebase
+        return apply_rebase(self,plan)
+
+    def plan_continue_rebase(self, **options):
+        from .rebase import plan_continue_rebase
+        return plan_continue_rebase(self,**options)
+
+    def continue_rebase(self, plan):
+        from .rebase import continue_rebase
+        return continue_rebase(self,plan)
+
+    def plan_finish_rebase(self):
+        from .rebase import plan_finish_rebase
+        return plan_finish_rebase(self)
+
+    def finish_rebase(self, plan):
+        from .rebase import finish_rebase
+        return finish_rebase(self,plan)
+
+    def plan_abort_rebase(self):
+        from .rebase import plan_abort_rebase
+        return plan_abort_rebase(self)
+
+    def abort_rebase(self, plan):
+        from .rebase import abort_rebase
+        return abort_rebase(self,plan)
+
+    def recover_rebase(self):
+        from .rebase import recover_rebase
+        return recover_rebase(self)
+
     def apply_cherry_pick(self, plan):
         from .replay import apply_cherry_pick
         return apply_cherry_pick(self,plan)
