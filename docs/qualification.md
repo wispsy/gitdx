@@ -178,6 +178,27 @@ reversal refuses an empty result. Native text/binary/delete/type/directory
 conflicts, cross-operation refusal, prepared/committed recovery and the separate
 empty-PATH apply/finish/abort worker run against source and each installed artifact.
 
+## New-branch linear rebase qualification
+
+`history.rebase-new-branch` requires `rebase-native`, `rebase-conflicts`,
+`rebase-policy`, `rebase-recovery` and `rebase-no-git`. Source and independently
+installed wheel/sdist fixtures cover both hashes, complete linear mappings,
+source authors/messages and exact commit IDs when committer metadata deliberately
+matches native Git. Binary bytes, executable/symlink modes, deletion and nested
+trees compare with native rebase and strict fsck. Text/binary/delete conflicts
+compare native index stages without touching the original checkout. The shared
+bounded merge profile retains original type/directory conflict paths; native
+relocation heuristics are not promised.
+
+Mandatory refusal tests cover noncontiguous/merge/empty inputs, existing branch
+replacement, dirty/stale state, aggregate work/byte/object/metadata limits,
+transforming attributes and contending locks. Checkpoint faults, resolution
+retention, corrupt/foreign/missing objects, prepared/committed final-ref faults
+and a real process exit qualify resume/abort/recovery. Separate empty-PATH workers
+block executable and network helpers while applying, resolving, finishing and
+aborting. `history.rebase-rewrite` remains unsupported even with evidence.
+See [the selected lifecycle](rebasing.md); package publication stays separate.
+
 ## Reset and restore qualification
 
 `worktree.reset-restore` requires `reset-native`, `restore-native`,

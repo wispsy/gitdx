@@ -5,7 +5,7 @@ The unimplemented follow-ups are contracts, not supported capabilities.
 The current [capability registry](../src/gitdx/capabilities.py), installed
 qualification and existing refusal behavior remain authoritative. The first
 selected implementations include [single-commit cherry-pick and revert](replay.md)
-and read-only [linked-worktree](linked-worktrees.md), [gitlink](submodules.md)
+and [new-branch linear rebase](rebasing.md), plus read-only [linked-worktree](linked-worktrees.md), [gitlink](submodules.md)
 and [attribute](attributes.md) inspection.
 Other workstreams require their own selection before implementation.
 
@@ -65,7 +65,7 @@ All mutating follow-ups must meet these requirements:
 | --- | --- | --- | --- |
 | [DX-32A](https://github.com/wispsy/gitdx/issues/105) | One single-parent cherry-pick | DX-16, DX-17, DX-27 | Selected; source API |
 | [DX-32B](https://github.com/wispsy/gitdx/issues/106) | One single-parent revert | DX-32A | Selected; source API |
-| [DX-32C](https://github.com/wispsy/gitdx/issues/107) | Bounded linear rebase | DX-32A, DX-32B | Separate history policy |
+| [DX-32C](https://github.com/wispsy/gitdx/issues/107) | Bounded linear rebase into a new branch | DX-32A, DX-32B | Selected; [rebase API](rebasing.md) |
 | [DX-32D](https://github.com/wispsy/gitdx/issues/108) | Tracked-only stash capture/apply | DX-10, DX-17, DX-25, DX-27 | Separate preservation policy |
 | [DX-32E](https://github.com/wispsy/gitdx/issues/109) | Read-only linked-worktree layout | DX-03, DX-10 | Selected; [reader API](linked-worktrees.md) |
 | [DX-32F](https://github.com/wispsy/gitdx/issues/110) | Read-only gitlinks and submodule metadata | DX-09, DX-13 | Selected; [inspection API](submodules.md) |
@@ -125,6 +125,14 @@ commits, unrelated destination edits, repeated/empty effects and conflicts.
 Exercise stale publication and every replay recovery boundary in both hashes.
 
 ## DX-32C: Linear rebase
+
+The selected [new-branch implementation](rebasing.md) preserves the entire
+source checkout, uses independent conflict-path object choices, and checkpoints
+verified completed mappings in a dedicated version-1 state file. Preserve-author
+and stop-on-empty policies are explicit. A conflict leaves later mapping targets
+pending until a resolution is reviewed; final publication requires the complete
+mapping. Existing branch replacement and shared-history rewriting remain
+outside this selection. The original design boundary follows.
 
 First specify an explicit upstream boundary, destination base, ordered bounded
 single-parent commit list, expected source tip, author policy and empty-commit
