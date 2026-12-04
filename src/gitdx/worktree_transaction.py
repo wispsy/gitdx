@@ -200,6 +200,8 @@ def load_mutation(repo, *, state_name=STATE):
 
 
 def _guard(repo, receipt, refs, record, changes, oid, *, after=None):
+    from .rebase import require_no_rebase
+    require_no_rebase(repo.git_dir)
     head = repo.refs.read("HEAD")
     expected = (refs["head_after"],) if after is True else (refs["head_before"],) if after is False else (refs["head_before"], refs["head_after"])
     if head not in expected:raise CheckoutConflict("HEAD changed outside the pending operation")
@@ -236,12 +238,15 @@ def _finalize(repo, receipt, record):
 
 
 def apply_mutation(repo, plan, *, validate):
+    from .rebase import require_no_rebase
+    require_no_rebase(repo.git_dir)
     if not isinstance(plan, MutationPlan) or plan.checkout.git_dir!=repo.git_dir:
         raise CheckoutConflict("mutation belongs to another repository")
     base = plan.checkout
     check_path(repo.git_dir, repo.git_dir/STATE)
     if (repo.git_dir/STATE).exists():raise CheckoutRecoveryRequired("operation recovery is pending")
     with _locked(repo, base.source_name, plan.metadata):
+        require_no_rebase(repo.git_dir)
         _guard_refs(repo, base.head, base.source_name, base.source_value, base.source_name, base.source_value)
         validate()
         if _index_bytes(repo)!=base.old_index:raise CheckoutConflict("index changed since planning")
