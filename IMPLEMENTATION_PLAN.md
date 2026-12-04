@@ -6,8 +6,12 @@ The selected [linear rebase profile](docs/rebasing.md) creates a separate branch
 and preserves the source checkout/history. Pure plans preview bounded ordered
 single-parent replay, exact committer metadata, source author/message retention
 and complete clean mappings. Conflicts retain stages with later targets pending;
-empty results stop. Resumable execution, recovery and installed qualification
-follow in focused changes before advertising the complete capability.
+empty results stop. Dedicated atomic checkpoints retain explicit conflict choices
+and completed mappings. Final publication journals only new-branch creation;
+prepared recovery rolls it back and committed recovery verifies/cleans up.
+Native both-hash tree/stage/metadata comparisons, process-exit fixtures and a
+separate empty-PATH worker join source and independent wheel/sdist qualification.
+Existing-branch rewrites and native worktree control remain unselected.
 
 ## DX-32H attribute inspection (3 December 2026)
 

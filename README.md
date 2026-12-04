@@ -61,9 +61,11 @@ effects, with explicit discard and the same guarded recovery.
 staging, explicit single-parent completion and guarded abort/recovery.
 [Read-only linked-worktree inspection](docs/linked-worktrees.md) explicitly selects
 a trusted common directory and routes shared/private refs without writable handles.
-[Advanced operation contracts](docs/advanced-operations.md) track rebase,
-stash and sparse checkout
-as separate follow-ups.
+[Linear rebase](docs/rebasing.md) creates only a new branch, with bounded pure
+plans, explicit metadata/conflict choices and resumable publication recovery.
+The source branch, HEAD, index and worktree remain unchanged.
+[Advanced operation contracts](docs/advanced-operations.md) retain separate
+selection gates for stash, sparse checkout and existing-branch history rewrites.
 [Read-only gitlink inspection](docs/submodules.md) retains raw paths and IDs,
 with separately selected inert `.gitmodules` metadata.
 [Read-only attribute resolution](docs/attributes.md) selects local source views,
