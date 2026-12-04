@@ -1,5 +1,14 @@
 # Gitdx → Gitcx implementation plan
 
+## DX-32C new-branch linear rebase (4 December 2026)
+
+The selected [linear rebase profile](docs/rebasing.md) creates a separate branch
+and preserves the source checkout/history. Pure plans preview bounded ordered
+single-parent replay, exact committer metadata, source author/message retention
+and complete clean mappings. Conflicts retain stages with later targets pending;
+empty results stop. Resumable execution, recovery and installed qualification
+follow in focused changes before advertising the complete capability.
+
 ## DX-32H attribute inspection (3 December 2026)
 
 [Read-only attribute resolution](docs/attributes.md) selects worktree/index/tree

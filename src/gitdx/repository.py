@@ -141,6 +141,10 @@ class Repository:
         from .replay import plan_cherry_pick
         return plan_cherry_pick(self,revision,expected_head=expected_head,limits=limits)
 
+    def plan_rebase(self, upstream, onto, **options):
+        from .rebase import plan_rebase
+        return plan_rebase(self,upstream,onto,**options)
+
     def apply_cherry_pick(self, plan):
         from .replay import apply_cherry_pick
         return apply_cherry_pick(self,plan)
