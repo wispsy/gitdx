@@ -316,6 +316,16 @@ def _execution_profile(repo):
 
 
 def _request(plan):
+    # Bound large byte vectors before duplicating them as hexadecimal JSON.
+    # The final encoder separately checks the complete structural overhead.
+    size=sum(2*len(value) for value in plan.committers)
+    size+=len(plan.commits)*plan.expected_source.format.hex_size
+    for resolution in plan.resolutions:
+        size+=resolution.source.format.hex_size
+        for entry in resolution.entries:
+            size+=2*len(entry.path)+entry.oid.format.hex_size
+            if size>plan.limits.max_state_bytes:raise ObjectLimitExceeded("rebase request metadata limit exceeded")
+    if size>plan.limits.max_state_bytes:raise ObjectLimitExceeded("rebase request metadata limit exceeded")
     return {"source_ref":plan.source_ref,"expected_source":plan.expected_source.hex,
             "upstream":plan.upstream.hex,"onto":plan.onto.hex,"target_ref":plan.target_ref,
             "commits":[oid.hex for oid in plan.commits],"committers":[v.hex() for v in plan.committers],
