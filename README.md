@@ -62,8 +62,12 @@ staging, explicit single-parent completion and guarded abort/recovery.
 [Read-only linked-worktree inspection](docs/linked-worktrees.md) explicitly selects
 a trusted common directory and routes shared/private refs without writable handles.
 [Advanced operation contracts](docs/advanced-operations.md) track rebase,
-stash, submodules, sparse checkout and attribute resolution
+stash and sparse checkout
 as separate follow-ups.
+[Read-only gitlink inspection](docs/submodules.md) retains raw paths and IDs,
+with separately selected inert `.gitmodules` metadata.
+[Read-only attribute resolution](docs/attributes.md) selects local source views,
+preserves native states and precedence, and applies no byte conversion.
 
 [Pack writing](docs/pack-writing.md) validates selected object closures and emits
 native-format non-delta packs with v2 indexes, without a Git runtime.
