@@ -22,12 +22,18 @@ gitdx capabilities --evidence /selected/qualification.json
 ```
 
 Required repository profiles fail before local operations rather than triggering
-helpers or approximating data. Alternates, shallow/commondir metadata, unknown
+helpers or approximating data. Alternates, shallow metadata, unknown
 required formats/extensions are unsupported; [reftable](reftable.md) defaults to a bounded read-only backend with a separately selected local writer. Promisor remote config,
 partial-clone filters and pack `.promisor` markers are refused without lazy fetch;
 open/index/ref/worktree checks repeat this policy. Filesystem checks assume the
 documented owner-controlled profile. The registry does not imply production Git
 serving, atomic multi-ref updates or cross-format conversion.
+
+An explicit [linked-worktree reader](linked-worktrees.md) selects a trusted common
+directory and native shared/private ref routing. Ordinary discovery, writable
+linked operations and worktree-specific configuration stay refused. Both-hash
+native fixtures, bounded/hostile metadata checks, unchanged byte/mode snapshots
+and a separate empty-PATH worker back the read-only capability.
 
 ## Native and installed matrix
 
@@ -77,7 +83,7 @@ atomic visibility remains unsupported.
 
 | Profile | Supported scope exercised | Explicitly refused/separate scope |
 | --- | --- | --- |
-| Repository/storage | Same-format SHA-1 and SHA-256, files/packed refs, explicit local reftable writer, index v2, native gc, indexed REF/OFS deltas, native-written and Gitdx-written objects, conservative online maintenance and verified bare backups | Alternates, shallow/promisor/filter metadata, linked worktrees/commondir, unknown required formats, implicit/hosted reftable mutations, unreachable packed-object expiry |
+| Repository/storage | Same-format SHA-1 and SHA-256, files/packed refs, explicit local reftable writer, explicitly selected read-only linked layouts, index v2, native gc, indexed REF/OFS deltas, native-written and Gitdx-written objects, conservative online maintenance and verified bare backups | Alternates, shallow/promisor/filter metadata, ordinary linked discovery and linked mutation, unknown required formats, implicit/hosted reftable mutations, unreachable packed-object expiry |
 | Local APIs | Stage/status/commit/checkout, explicit-tree byte diffs, typed revision subset, all two-root merge bases | Non-v2/split/sparse/unknown required indexes, graft/replacement history; broader revision syntax remains unsupported |
 | Fetch/clone | Local and smart HTTP; legacy 0/1 and protocol v2; complete packs with same-format negotiation | Cross-format conversion, shallow/filter requests, haves/incremental negotiation, implicit helpers |
 | Push | Expected-old branch/tag proposals; report-status v1/v2; local individual CAS and native advertised HTTP atomic mode | Local atomic visibility, signed/options/rewritten pushes, production server routes |

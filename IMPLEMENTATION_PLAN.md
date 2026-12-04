@@ -1,5 +1,15 @@
 # Gitdx → Gitcx implementation plan
 
+## DX-32E linked-worktree inspection (3 December 2026)
+
+The separately selected [linked-worktree reader](docs/linked-worktrees.md) validates
+the caller-owned common/private layout and exposes bounded object, ref and history
+inspection. Shared refs and per-worktree exceptions retain native routing. The
+reader supplies no writable repository/index/lifecycle API; ordinary discovery
+continues to refuse linked layouts. Qualification includes native both-hash
+fixtures, unchanged snapshots, hostile/stale metadata and an empty-PATH worker.
+Linked mutation and worktree-specific configuration remain separate contracts.
+
 ## DX-32A/B single-commit replay (3 December 2026)
 
 [Cherry-pick and revert APIs](docs/replay.md) add pure bounded single-commit plans,

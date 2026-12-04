@@ -20,7 +20,9 @@ not qualified yet.
 rather than silently using an outer repository.
 Incomplete `.git` directories and recognizable incomplete bare metadata are
 also discovery boundaries: an inner metadata failure cannot select an outer
-repository for a write. Gitfiles, linked worktrees,
+repository for a write. Ordinary opening/discovery refuses gitfiles and linked
+worktrees; a separate [read-only reader](linked-worktrees.md) requires an explicit
+trusted common directory. For ordinary operations,
 alternates, shallow repositories, custom worktrees and sparse checkout are
 currently refused. Object lookup uses loose objects and indexed packs with
 [bounded, verified OFS/REF delta resolution](packs.md).
