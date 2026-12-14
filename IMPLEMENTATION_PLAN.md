@@ -111,6 +111,15 @@ explicit branch/tag selection and a resumable translation into a fresh private
 destination. It verifies the complete translated graph before creating refs.
 Signed objects and gitlinks are refused by the selected profile.
 
+## DX-31 experimental translated peer transfer
+
+Start with the [local translated push profile](docs/translated-transfer.md).
+Bind one create-only ref to a verified DX-30 migration and an explicitly
+selected Gitdx peer capability. Reuse destination-format pack and coordinated
+receive, with a durable mapping receipt and recovery tied to the exact ref
+journal. Qualify both directions, including cancellation, refusal and lost
+acknowledgment, and probe stock Git separately.
+
 ## Read-serving interface (26 November 2026)
 
 CAT-07A supplies the engine interface required by Gitcx CAT-07. Implement
