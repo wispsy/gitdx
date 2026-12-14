@@ -141,9 +141,7 @@ capability profile can retain their explicit skips. This avoids repeating the
 same regression cases in a second source pass.
 
 Installed wheel/sdist profiles still independently run the mandatory regression
-suite and native/no-helper probes against the selected artifact/runtime. Windows
-jobs have 25-minute source and 30-minute artifact limits for their native filesystem
-workloads; other platform limits and coverage are unchanged.
+suite and native/no-helper probes against the selected artifact/runtime.
 
 ## Two-parent merge qualification
 
