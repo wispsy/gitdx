@@ -35,6 +35,7 @@ from .pack_writer import PackBundle, PackWriteLimits, reachable_objects, write_p
 from .maintenance import (MaintenancePlan, MaintenanceResult, apply_maintenance, backup_repository,
                           plan_maintenance, recover_maintenance, verify_backup)
 from .translation import GraphTranslator, TranslationResult
+from .migration import MigrationPlan, MigrationResult, apply_migration, plan_migration, verify_migration
 from .upload_pack import UploadPack, UploadPackLimits
 from .checkout import CheckoutChange, CheckoutConflict, CheckoutLimits, CheckoutPlan, CheckoutRecoveryRequired
 from .checkout_transaction import CheckoutResult
@@ -120,3 +121,5 @@ __all__ += ["Advertisement", "AdvertisedRef", "Capability", "LegacyRequest", "Ne
 def main() -> None:
     from .cli import main as run
     raise SystemExit(run())
+
+__all__ += ["MigrationPlan", "MigrationResult", "apply_migration", "plan_migration", "verify_migration"]

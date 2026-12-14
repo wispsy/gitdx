@@ -101,8 +101,15 @@ or configuration. See [maintenance](docs/maintenance.md) for the exact contract.
 The explicit `GraphTranslator` API translates complete unsigned graphs between
 separate SHA-1/SHA-256 stores without publishing refs. Versioned SQLite mappings
 are verified against object bytes on every run. Signatures, mergetags and
-gitlinks refuse before writes; migration and cross-format transfer remain gated.
+gitlinks refuse before writes. Experimental peer transfer retains its policy gate.
 See [translation](docs/translation.md) for bounds, restart and cache semantics.
+
+## DX-30 verified repository migration
+
+The [migration profile](docs/migration.md) combines a verified bare backup,
+explicit branch/tag selection and a resumable translation into a fresh private
+destination. It verifies the complete translated graph before creating refs.
+Signed objects and gitlinks are refused by the selected profile.
 
 ## Read-serving interface (26 November 2026)
 

@@ -664,7 +664,7 @@ def qualification_regressions():
     modules=('test_rebase','test_rebase_recovery','test_rebase_qualification','test_attributes','test_submodules','test_linked_worktree','test_revert','test_cherry_pick','test_replay_recovery','test_merge','test_bare_merge','test_bare_merge_publication',
              'test_filesystem_publication','test_qualification_driver','test_reset_restore',
              'test_receive','test_receive_guard','test_ref_transaction','test_reftable',
-             'test_reftable_writer','test_maintenance','test_translation',
+             'test_reftable_writer','test_maintenance','test_translation','test_migration',
              'test_hosting_profile','test_upload_pack')
     suites=[loader.loadTestsFromModule(import_module(name)) for name in modules]
     import test_push_protocol
