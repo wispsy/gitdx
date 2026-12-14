@@ -50,10 +50,13 @@ independent of these read-only results.
 
 ## Native and installed matrix
 
-The Windows installed job allows 45 minutes for independent wheel and sdist
-qualification plus the focused installed regressions. The measured two-artifact
-filesystem workload exceeded the previous 30-minute envelope near the final
-ancestry fixtures; all checks and runtime resource budgets are retained.
+The Windows source job allows 45 minutes for the full suite and qualification.
+The installed job allows 90 minutes for independent wheel and sdist
+qualification plus the focused installed regressions. In the combined rebase
+run, the source suite passed after about 22 minutes and reached its 25-minute
+job limit during qualification. The installed run reached its 45-minute limit
+during the second artifact's regression tests. The per-worker resource limits
+still apply.
 
 `scripts/qualify_repository.py` requires Git and uv; a missing oracle cannot turn
 the profile into a skipped success. In each hash format it creates native Git
