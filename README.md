@@ -122,6 +122,8 @@ independent snapshots under an explicit writer-exclusion guard.
 SHA-1/SHA-256 graph conversion with verified, persistent SQLite mappings.
 [Verified repository migration](docs/migration.md) uses an immutable backup to
 create selected branch and tag refs in a separate cross-format repository.
+[Experimental translated push](docs/translated-transfer.md) transfers one of
+those verified refs to an explicitly selected local Gitdx peer.
 
 The initial Python API provides SHA-1/SHA-256 identities and byte-preserving
 blob, tree, commit and annotated-tag codecs, without runtime dependencies or

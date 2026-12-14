@@ -79,6 +79,7 @@ _PROFILES=(
     ('server.git-routes', 'unsupported', 'Production upload/receive handlers are separately scoped', ()),
     ('objects.cross-format', 'unsupported', 'Object-format advertisement never negotiates conversion', ()),
     ('objects.graph-translation', 'experimental', 'Explicit isolated unsigned graph translation with verified SQLite mappings; no migration or cross-format transport', ('translation-native','translation-policy','translation-no-git')),
+    ('transfer.translated-push-local', 'experimental', 'Create-only push from a verified migration to an explicitly selected local Gitdx peer', ()),
 )
 
 
