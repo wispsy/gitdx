@@ -104,6 +104,16 @@ are verified against object bytes on every run. Signatures, mergetags and
 gitlinks refuse before writes; migration and cross-format transfer remain gated.
 See [translation](docs/translation.md) for bounds, restart and cache semantics.
 
+## DX-32D tracked-only stash
+
+Build native two-parent stash objects from independent index and worktree
+snapshots. Extend the worktree journal to publish the stash ref and reflog
+before capture cleanup, restore files and index before rolling back those
+references, and retain legacy recovery handling. Apply to a clean checkout
+with an explicit index policy and preview conflicts without publication.
+Review drop separately against the exact reflog entry. Qualify native
+interop, refusal and recovery locally in both object formats.
+
 ## Read-serving interface (26 November 2026)
 
 CAT-07A supplies the engine interface required by Gitcx CAT-07. Implement
