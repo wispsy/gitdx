@@ -30,8 +30,9 @@ blocks the operation if cleanup would touch it.
 
 `list_stashes()` returns newest-first `StashEntry` values. An entry binds its
 exact position and object ID to the reflog fingerprint. Re-list after the
-stack changes. Inspection returns the base, staged and working trees and
-their changes. It accepts native stashes with the same tracked-only topology.
+stack changes. Inspection returns the base commit, the staged and working
+trees, and their changes. It accepts native stashes with the same tracked-only
+topology.
 
 ## Apply
 
@@ -49,6 +50,19 @@ staged snapshot. `False` leaves changes to existing tracked files unstaged
 and stages new paths with their merged working bytes, matching native plain
 apply on the qualified fixtures. Apply retains the selected entry.
 
+## Drop
+
+```python
+drop = repo.plan_stash_drop(entry, expected_head=reviewed_head)
+repo.drop_stash(drop)
+```
+
+Review the exact entry and the proposed replacement tip. Drop rewrites the
+selected reflog link and retains the remaining entries in order. Dropping
+the last entry removes the stash ref and its reflog. Working files, index,
+and objects are preserved. A pending operation must be recovered before a
+drop can be planned.
+
 ## Recovery
 
 Capture verifies the full stash snapshot, writes a version-3 operation
@@ -64,3 +78,7 @@ older installation.
 Checkout, merge and journal bounds apply. Stash reflogs are limited to 512 KiB.
 Pop, automatic expiry, pathspec selection, untracked and ignored capture,
 and external helpers are outside this profile.
+
+The capability is marked experimental while the hosted platform matrix is
+pending. Local qualification covers native topology, index and working bytes,
+drop parity, interruption and recovery, and a separate empty-PATH worker.

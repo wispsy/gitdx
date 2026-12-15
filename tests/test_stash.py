@@ -59,7 +59,7 @@ def working_state(repo):
 
 
 def native_working_state(repo):
-    return {name: (mode & (stat.S_IFMT(mode) | stat.S_IXUSR), digest)
+    return {name: (stat.S_IFMT(mode) | (mode & stat.S_IXUSR), digest)
             for name, (mode, digest) in working_state(repo).items()}
 
 
@@ -273,6 +273,41 @@ repo.apply_stash(repo.plan_stash_apply(entry, expected_head=head, restore_index=
                                  env=dict(os.environ, PATH=''), capture_output=True, timeout=30)
             self.assertEqual(run.returncode, 0, run.stderr.decode(errors='replace'))
             self.assertEqual((repo.work_tree / 'file').read_bytes(), b'changed\n')
+
+    def test_actual_process_exit_leaves_the_stash_and_ownership_locks(self):
+        with TemporaryDirectory() as directory:
+            repo, head = repository(Path(directory) / 'repo')
+            (repo.work_tree / 'file').write_bytes(b'important edit\n')
+            before = working_state(repo)
+            worker = r'''
+import os, sys
+from gitdx import ObjectId, Repository
+import gitdx.worktree_transaction as transaction
+
+repo = Repository.open(sys.argv[1])
+head = ObjectId(sys.argv[2], repo.object_format)
+plan = repo.plan_stash_capture(expected_head=head, identity=b'User <user@example.invalid> 1700000000 +0000',
+                               message=b'exit fixture\n')
+transaction._install = lambda *args: os._exit(47)
+repo.capture_stash(plan)
+'''
+            result = subprocess.run([sys.executable, '-I', '-c', worker, str(repo.work_tree), head.hex],
+                                    capture_output=True, timeout=30)
+            self.assertEqual(result.returncode, 47, result.stderr.decode(errors='replace'))
+            self.assertEqual(working_state(repo), before)
+            stash = repo.refs.resolve('refs/stash').oid
+            self.assertIn(stash.hex.encode(), (repo.git_dir / 'logs/refs/stash').read_bytes())
+            with self.assertRaises(RefLocked):
+                repo.recover_operation()
+            owned_locks = ('index.lock', 'packed-refs.lock', 'HEAD.lock', 'refs/heads/main.lock',
+                           'refs/stash.lock', 'logs/refs/stash.lock')
+            self.assertEqual({path.relative_to(repo.git_dir).as_posix() for path in repo.git_dir.rglob('*.lock')},
+                             set(owned_locks))
+            for name in owned_locks:
+                (repo.git_dir / name).unlink()
+            self.assertTrue(repo.recover_operation().rolled_back)
+            self.assertEqual(working_state(repo), before)
+            self.assertEqual(repo.list_stashes(), ())
 
 
 class NativeStashTests(unittest.TestCase):

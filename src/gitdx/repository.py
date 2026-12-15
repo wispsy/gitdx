@@ -257,6 +257,14 @@ class Repository:
         from .stash import apply_stash
         return apply_stash(self, plan)
 
+    def plan_stash_drop(self, entry, **options):
+        from .stash import plan_stash_drop
+        return plan_stash_drop(self, entry, **options)
+
+    def drop_stash(self, plan):
+        from .stash import drop_stash
+        return drop_stash(self, plan)
+
     def recover_operation(self):
         from .worktree_transaction import recover_mutation
         return recover_mutation(self)

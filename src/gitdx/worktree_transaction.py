@@ -140,8 +140,9 @@ def make_mutation(repo, checkout, operation, *, metadata_changes=(), new_oid=Non
     _replay_record(repo, operation, json.loads(data), changes, new_oid, remove_index)
     if operation in STASH_OPERATIONS:
         stash_record(repo, operation, json.loads(data), changes, new_oid, remove_index)
-        if operation == "stash-drop" and checkout.changes:
-            raise ValueError("stash drop cannot change working files")
+        if operation == "stash-drop" and (checkout.changes or
+                checkout.old_index != (None if remove_index else checkout.new_index)):
+            raise ValueError("stash drop cannot change working files or the index")
     return MutationPlan(checkout, operation, changes, new_oid, data, remove_index)
 
 
@@ -326,7 +327,7 @@ def recover_mutation(repo):
         committed = receipt["phase"]=="committed"
         if committed:
             _guard(repo, receipt, refs, record, changes, oid, after=True)
-            if record["name"] == "stash-capture":
+            if record["name"] in ("stash-capture", "stash-apply"):
                 stash_trees(repo, ObjectId(record["context"]["stash"], repo.object_format), limits)
             _validate_states(repo, before, after, limits, exact=after)
             if _index_bytes(repo)!=after_index:raise CheckoutConflict("committed operation index changed")

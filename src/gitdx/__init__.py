@@ -35,7 +35,7 @@ from .pack_writer import PackBundle, PackWriteLimits, reachable_objects, write_p
 from .maintenance import (MaintenancePlan, MaintenanceResult, apply_maintenance, backup_repository,
                           plan_maintenance, recover_maintenance, verify_backup)
 from .translation import GraphTranslator, TranslationResult
-from .stash import StashApplyPlan, StashCapturePlan, StashEntry, StashInspection, StashResult
+from .stash import StashApplyPlan, StashCapturePlan, StashDropPlan, StashEntry, StashInspection, StashResult
 from .upload_pack import UploadPack, UploadPackLimits
 from .checkout import CheckoutChange, CheckoutConflict, CheckoutLimits, CheckoutPlan, CheckoutRecoveryRequired
 from .checkout_transaction import CheckoutResult
@@ -85,6 +85,7 @@ __all__ += ["AmbiguousRevision", "RevisionLimits", "RevisionNotFound", "Unsuppor
 __all__ += ["is_ancestor", "merge_bases"]
 __all__ += ["MergeConflict", "MergeLimits", "MergePlan", "MergeResult"]
 __all__ += ["ReplayPlan", "ReplayResult"]
+__all__ += ["StashApplyPlan", "StashCapturePlan", "StashDropPlan", "StashEntry", "StashInspection", "StashResult"]
 __all__ += ["RebaseLimits", "RebasePlan", "RebaseRefused", "RebaseResolution", "RebaseStep"]
 __all__ += ["RebaseActionPlan", "RebaseRecoveryRequired", "RebaseResult"]
 __all__ += ["BareMergeLimits", "BareMergePlan", "MergeMethod", "MergeRefused", "PreparedMerge"]
@@ -121,6 +122,3 @@ __all__ += ["Advertisement", "AdvertisedRef", "Capability", "LegacyRequest", "Ne
 def main() -> None:
     from .cli import main as run
     raise SystemExit(run())
-
-
-__all__ += ["StashApplyPlan", "StashCapturePlan", "StashEntry", "StashInspection", "StashResult"]
