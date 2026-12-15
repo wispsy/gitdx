@@ -332,6 +332,8 @@ def recover_mutation(repo):
             if _index_bytes(repo)!=after_index:raise CheckoutConflict("committed operation index changed")
         else:
             if _index_bytes(repo) not in (old_index, after_index):raise CheckoutConflict("operation index changed externally")
+            if record["name"] in STASH_OPERATIONS:
+                _validate_states(repo, before, after, limits)
             receipt["phase"] = "rolling-back";_save(repo.git_dir/STATE, receipt)
             _install(repo, before, after, before, limits)
             if _index_bytes(repo)!=old_index:_put(repo, "index", old_index)

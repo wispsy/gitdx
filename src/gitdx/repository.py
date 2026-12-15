@@ -233,6 +233,30 @@ class Repository:
         from .reset_restore import apply_restore
         return apply_restore(self,plan)
 
+    def list_stashes(self):
+        from .stash import list_stashes
+        return list_stashes(self)
+
+    def inspect_stash(self, entry, **options):
+        from .stash import inspect_stash
+        return inspect_stash(self, entry, **options)
+
+    def plan_stash_capture(self, **options):
+        from .stash import plan_stash_capture
+        return plan_stash_capture(self, **options)
+
+    def capture_stash(self, plan):
+        from .stash import capture_stash
+        return capture_stash(self, plan)
+
+    def plan_stash_apply(self, entry, **options):
+        from .stash import plan_stash_apply
+        return plan_stash_apply(self, entry, **options)
+
+    def apply_stash(self, plan):
+        from .stash import apply_stash
+        return apply_stash(self, plan)
+
     def recover_operation(self):
         from .worktree_transaction import recover_mutation
         return recover_mutation(self)
