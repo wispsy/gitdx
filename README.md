@@ -1,4 +1,13 @@
-# gitdx
+<table>
+  <tr>
+    <td><img src="https://raw.githubusercontent.com/wispsy/gitdx/main/docs/assets/gitdx-avatar.png" width="75" alt="" /></td>
+    <td>
+      <h1>gitdx</h1>
+      <a href="https://pypi.org/project/gitdx/"><img src="https://img.shields.io/pypi/v/gitdx" alt="PyPI" /></a>
+      <a href="https://pypi.org/project/gitdx/"><img src="https://img.shields.io/pypi/pyversions/gitdx" alt="Supported Python versions" /></a>
+    </td>
+  </tr>
+</table>
 
 Developer preview source: **0.1.0a3**. [Release history](https://github.com/wispsy/gitdx/releases)
 records published versions; a version label on main does not establish publication.
@@ -11,6 +20,14 @@ tracks publication and current development.
 A standalone, standard-library Python Git engine with Git-compatible storage and protocols.
 
 Python 3.14+ · MIT
+
+## Quickstart
+
+```sh
+python -m pip install 'gitdx==0.1.0a3'
+gitdx init example-repo
+gitdx -C example-repo status
+```
 
 [Capability reports](docs/qualification.md) distinguish implementation support
 from explicitly selected, runtime-bound qualification evidence.

@@ -2,6 +2,7 @@
 name = "gitdx"
 version = "0.1.0a3"
 description = "A standalone, standard-library Python Git engine"
+keywords = ["git", "pure-python", "version-control"]
 license = "MIT"
 license-files = ["LICENSE"]
 readme = "README.md"
@@ -9,6 +10,12 @@ authors = [
     { name = "ellainng", email = "299958882+ellainng@users.noreply.github.com" }
 ]
 requires-python = ">=3.14"
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Software Development :: Version Control :: Git",
+]
 dependencies = []
 
 [project.scripts]
@@ -19,8 +26,8 @@ Repository = "https://github.com/wispsy/gitdx"
 Issues = "https://github.com/wispsy/gitdx/issues"
 
 [build-system]
-requires = ["uv_build>=0.13.6,<0.14.0"]
-build-backend = "uv_build"
+requires = ["evok-build==0.2.0"]
+build-backend = "evok_build.backend"
 
-[tool.uv.build-backend]
+[tool.evok-build]
 source-include = ["tests/**", "scripts/**", "docs/**", "LICENSE", "README.md", "IMPLEMENTATION_PLAN.md"]
