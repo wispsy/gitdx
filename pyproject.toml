@@ -1,6 +1,6 @@
 [project]
 name = "gitdx"
-version = "0.1.0a3"
+version = "0.1.0a4"
 description = "A standalone, standard-library Python Git engine"
 keywords = ["git", "pure-python", "version-control"]
 license = "MIT"
