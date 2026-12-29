@@ -52,6 +52,7 @@ independent of these read-only results.
 require two-format native fixtures for selected refs, graph verification, and
 source preservation. The installed profiles also cover policy refusal, journal
 recovery, and separate empty-PATH processes. These capabilities remain experimental.
+
 [Tracked-only stash](stash.md) uses mandatory two-format native fixtures for
 topology, index and worktree restoration, and exact-entry drop. Refusal and
 interruption tests protect untracked files and recover partial ref/log changes.
