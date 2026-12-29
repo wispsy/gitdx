@@ -79,6 +79,7 @@ Checkout, merge and journal bounds apply. Stash reflogs are limited to 512 KiB.
 Pop, automatic expiry, pathspec selection, untracked and ignored capture,
 and external helpers are outside this profile.
 
-The capability is marked experimental while the hosted platform matrix is
-pending. Local qualification covers native topology, index and working bytes,
-drop parity, interruption and recovery, and a separate empty-PATH worker.
+The experimental capability reports selected fixture evidence for native
+topology, index and working bytes, drop parity, interruption and recovery,
+and a separate empty-PATH worker. The source and independent wheel and sdist
+profiles require these fixtures in both object formats.
