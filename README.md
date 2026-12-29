@@ -120,9 +120,9 @@ independent snapshots under an explicit writer-exclusion guard.
 
 [Isolated graph translation](https://github.com/wispsy/gitdx/blob/main/docs/translation.md) provides explicit unsigned
 SHA-1/SHA-256 graph conversion with verified, persistent SQLite mappings.
-[Verified repository migration](docs/migration.md) uses an immutable backup to
+[Experimental repository migration](https://github.com/wispsy/gitdx/blob/main/docs/migration.md) uses an immutable backup to
 create selected branch and tag refs in a separate cross-format repository.
-[Experimental translated push](docs/translated-transfer.md) transfers one of
+[Experimental translated push](https://github.com/wispsy/gitdx/blob/main/docs/translated-transfer.md) transfers one of
 those verified refs to an explicitly selected local Gitdx peer.
 
 The initial Python API provides SHA-1/SHA-256 identities and byte-preserving

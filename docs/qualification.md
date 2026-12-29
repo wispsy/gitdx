@@ -48,6 +48,11 @@ suppression. Refusal/budget/snapshot fixtures and separate empty-PATH workers
 back source and installed evidence. Conversion and the mutation allowlist are
 independent of these read-only results.
 
+[Repository migration](migration.md) and [local translated push](translated-transfer.md)
+require two-format native fixtures for selected refs, graph verification, and
+source preservation. The installed profiles also cover policy refusal, journal
+recovery, and separate empty-PATH processes. These capabilities remain experimental.
+
 ## Native and installed matrix
 
 The Windows source job allows 45 minutes for the full suite and qualification.
