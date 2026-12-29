@@ -48,6 +48,11 @@ suppression. Refusal/budget/snapshot fixtures and separate empty-PATH workers
 back source and installed evidence. Conversion and the mutation allowlist are
 independent of these read-only results.
 
+[Tracked-only stash](stash.md) uses mandatory two-format native fixtures for
+topology, index and worktree restoration, and exact-entry drop. Refusal and
+interruption tests protect untracked files and recover partial ref/log changes.
+A separate empty-PATH process exercises the local runtime without helpers.
+
 ## Native and installed matrix
 
 The Windows source job allows 45 minutes for the full suite and qualification.

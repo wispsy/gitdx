@@ -13,6 +13,17 @@ Native both-hash tree/stage/metadata comparisons, process-exit fixtures and a
 separate empty-PATH worker join source and independent wheel/sdist qualification.
 Existing-branch rewrites and native worktree control remain unselected.
 
+## DX-32D tracked-only stash
+
+Build native two-parent stash objects from independent index and worktree
+snapshots. Extend the worktree journal to publish the stash ref and reflog
+before capture cleanup, restore files and index before rolling back those
+references, and retain legacy recovery handling. Apply to a clean checkout
+with an explicit index policy and preview conflicts without publication.
+Review drop separately against the exact reflog entry. Qualify native
+interop, refusal and recovery in both object formats from source and each
+installed distribution.
+
 ## DX-32H attribute inspection (3 December 2026)
 
 [Read-only attribute resolution](docs/attributes.md) selects worktree/index/tree
