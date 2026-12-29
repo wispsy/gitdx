@@ -570,7 +570,8 @@ def run_worker(specfile):
     try:
         result=subprocess.run([sys.executable,'-I','-W','error::ResourceWarning',str(Path(__file__).resolve()),'--runtime',str(specfile)],
                               capture_output=True,env=dict(os.environ,PATH='',HTTP_PROXY='http://127.0.0.1:1',
-                              HTTPS_PROXY='http://127.0.0.1:1',GIT_ASKPASS='must-not-execute'),check=True,timeout=180)
+                              HTTPS_PROXY='http://127.0.0.1:1',GIT_ASKPASS='must-not-execute'),
+                              check=True,timeout=600 if os.name=='nt' else 180)
     except subprocess.CalledProcessError as error:
         raise RuntimeError('no-Git runtime worker failed:\n'+error.stderr.decode('utf-8','replace')[-8192:]) from None
     return json.loads(result.stdout)
