@@ -36,6 +36,7 @@ from .maintenance import (MaintenancePlan, MaintenanceResult, apply_maintenance,
                           plan_maintenance, recover_maintenance, verify_backup)
 from .translation import GraphTranslator, TranslationResult
 from .migration import MigrationPlan, MigrationResult, apply_migration, plan_migration, verify_migration
+from .stash import StashApplyPlan, StashCapturePlan, StashDropPlan, StashEntry, StashInspection, StashResult
 from .upload_pack import UploadPack, UploadPackLimits
 from .checkout import CheckoutChange, CheckoutConflict, CheckoutLimits, CheckoutPlan, CheckoutRecoveryRequired
 from .checkout_transaction import CheckoutResult
@@ -88,6 +89,7 @@ __all__ += ["AmbiguousRevision", "RevisionLimits", "RevisionNotFound", "Unsuppor
 __all__ += ["is_ancestor", "merge_bases"]
 __all__ += ["MergeConflict", "MergeLimits", "MergePlan", "MergeResult"]
 __all__ += ["ReplayPlan", "ReplayResult"]
+__all__ += ["StashApplyPlan", "StashCapturePlan", "StashDropPlan", "StashEntry", "StashInspection", "StashResult"]
 __all__ += ["RebaseLimits", "RebasePlan", "RebaseRefused", "RebaseResolution", "RebaseStep"]
 __all__ += ["RebaseActionPlan", "RebaseRecoveryRequired", "RebaseResult"]
 __all__ += ["BareMergeLimits", "BareMergePlan", "MergeMethod", "MergeRefused", "PreparedMerge"]

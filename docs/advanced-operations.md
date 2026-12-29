@@ -66,7 +66,7 @@ All mutating follow-ups must meet these requirements:
 | [DX-32A](https://github.com/wispsy/gitdx/issues/105) | One single-parent cherry-pick | DX-16, DX-17, DX-27 | Selected; source API |
 | [DX-32B](https://github.com/wispsy/gitdx/issues/106) | One single-parent revert | DX-32A | Selected; source API |
 | [DX-32C](https://github.com/wispsy/gitdx/issues/107) | Bounded linear rebase into a new branch | DX-32A, DX-32B | Selected; [rebase API](rebasing.md) |
-| [DX-32D](https://github.com/wispsy/gitdx/issues/108) | Tracked-only stash capture/apply | DX-10, DX-17, DX-25, DX-27 | Separate preservation policy |
+| [DX-32D](https://github.com/wispsy/gitdx/issues/108) | Tracked-only stash capture/apply | DX-10, DX-17, DX-25, DX-27 | Selected; [stash API](stash.md) |
 | [DX-32E](https://github.com/wispsy/gitdx/issues/109) | Read-only linked-worktree layout | DX-03, DX-10 | Selected; [reader API](linked-worktrees.md) |
 | [DX-32F](https://github.com/wispsy/gitdx/issues/110) | Read-only gitlinks and submodule metadata | DX-09, DX-13 | Selected; [inspection API](submodules.md) |
 | [DX-32G](https://github.com/wispsy/gitdx/issues/111) | Cone sparse checkout with a full index | DX-05, DX-09, DX-17 | Separate index/layout policy |
@@ -155,6 +155,9 @@ handling, source preservation, bounded sequences and interrupted step/final-ref
 publication. Recovery and compatibility evidence must precede rewrite support.
 
 ## DX-32D: Tracked-only stash
+
+The selected [tracked-only stash profile](stash.md) implements capture,
+inspection, clean-checkout apply, and separately reviewed exact-entry drop.
 
 Start with explicit capture, inspect and apply plans for tracked index/worktree
 changes. Use native stash commit topology to retain the original HEAD, staged
