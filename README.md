@@ -85,8 +85,10 @@ a trusted common directory and routes shared/private refs without writable handl
 [Linear rebase](https://github.com/wispsy/gitdx/blob/main/docs/rebasing.md) creates only a new branch, with bounded pure
 plans, explicit metadata/conflict choices and resumable publication recovery.
 The source branch, HEAD, index and worktree remain unchanged.
+[Tracked-only stash](https://github.com/wispsy/gitdx/blob/main/docs/stash.md) previews capture, application and exact-entry
+drop, with separate staged and working snapshots and guarded recovery.
 [Advanced operation contracts](https://github.com/wispsy/gitdx/blob/main/docs/advanced-operations.md) retain separate
-selection gates for stash, sparse checkout and existing-branch history rewrites.
+selection gates for sparse checkout and existing-branch history rewrites.
 [Read-only gitlink inspection](https://github.com/wispsy/gitdx/blob/main/docs/submodules.md) retains raw paths and IDs,
 with separately selected inert `.gitmodules` metadata.
 [Read-only attribute resolution](https://github.com/wispsy/gitdx/blob/main/docs/attributes.md) selects local source views,
