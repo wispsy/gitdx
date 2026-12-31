@@ -13,10 +13,10 @@ from .object_store import ObjectLimitExceeded
 from .objects import Blob, Commit, ObjectId, ObjectType, RawObject
 from .reflog import ReflogUpdate
 from .refs import DirectRef, RefConflict
-from .reset_restore import _entries, _index, _index_changes
+from .reset_restore import _entries, _index, _index_changes, _reference_plan
 from .stash_metadata import (MAX_STASH_LOG, STASH_LOG, STASH_REF, StashLogRecord,
                              attributes_stamp, read_stash_metadata, ref_bytes,
-                             stash_identity, stash_trees)
+                             stash_identity, stash_trees, without_entry)
 from .working_tree import WorkingTree
 from .worktree_transaction import MetadataChange, MutationPlan, apply_mutation, make_mutation
 
@@ -88,6 +88,15 @@ class StashResult:
     oid: ObjectId
     head: ObjectId
     cleanup_pending: bool
+
+
+@dataclass(frozen=True, slots=True)
+class StashDropPlan:
+    entry: StashEntry
+    head: ObjectId
+    replacement_tip: ObjectId | None
+    limits: CheckoutLimits
+    mutation: MutationPlan = field(repr=False)
 
 
 def _stack(log, records):
@@ -307,6 +316,43 @@ def apply_stash(repo, plan):
             raise CheckoutConflict('stash apply inputs changed; review a fresh plan')
         for raw in plan.objects:
             repo.objects.write(raw)
+
+    result = apply_mutation(repo, plan.mutation, validate=validate)
+    return StashResult(plan.entry.oid, result.head, result.cleanup_pending)
+
+
+def plan_stash_drop(repo, entry, *, expected_head, limits=None):
+    """Review removal of one exact tracked-only reflog entry and its ref effect."""
+    _profile(repo)
+    limits = CheckoutLimits() if limits is None else limits
+    head = _head(repo, expected_head)
+    attributes = attributes_stamp(repo)
+    ref, log, records = _select(repo, entry)
+    _stash_index(repo)
+    stash_trees(repo, entry.oid, limits)
+    index_bytes = _index_bytes(repo)
+    checkout = _reference_plan(repo, index_bytes if index_bytes is not None else
+                               Index(format=repo.object_format).encode(repo.index.limits), limits)
+    if (checkout.source_value != DirectRef(head) or checkout.old_index != index_bytes or
+            attributes_stamp(repo) != attributes):
+        raise CheckoutConflict('stash drop inputs changed while planning')
+    _select(repo, entry)
+    new_ref, new_log = without_entry(records, entry.position)
+    tip = ObjectId(new_ref[:-1].decode('ascii'), repo.object_format) if new_ref is not None else None
+    mutation = make_mutation(repo, checkout, 'stash-drop',
+        metadata_changes=_metadata_changes(ref, log, new_ref=new_ref, new_log=new_log),
+        context=_context(repo, attributes, entry.oid, entry.position), remove_index=index_bytes is None)
+    return StashDropPlan(entry, head, tip, limits, mutation)
+
+
+def drop_stash(repo, plan):
+    """Drop only the reviewed stash entry, leaving HEAD, index and worktree alone."""
+    if not isinstance(plan, StashDropPlan):
+        raise TypeError('review a StashDropPlan first')
+
+    def validate():
+        if plan_stash_drop(repo, plan.entry, expected_head=plan.head, limits=plan.limits) != plan:
+            raise CheckoutConflict('stash drop inputs changed; review a fresh plan')
 
     result = apply_mutation(repo, plan.mutation, validate=validate)
     return StashResult(plan.entry.oid, result.head, result.cleanup_pending)
