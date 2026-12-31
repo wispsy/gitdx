@@ -48,6 +48,11 @@ suppression. Refusal/budget/snapshot fixtures and separate empty-PATH workers
 back source and installed evidence. Conversion and the mutation allowlist are
 independent of these read-only results.
 
+[Repository migration](migration.md) and [local translated push](translated-transfer.md)
+require two-format native fixtures for selected refs, graph verification, and
+source preservation. The installed profiles also cover policy refusal, journal
+recovery, and empty-PATH helper-blocking checks. These capabilities remain experimental.
+
 [Tracked-only stash](stash.md) uses mandatory two-format native fixtures for
 topology, index and worktree restoration, and exact-entry drop. Refusal and
 interruption tests protect untracked files and recover partial ref/log changes.

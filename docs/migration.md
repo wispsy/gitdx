@@ -1,6 +1,6 @@
 # Verified cross-format repository migration
 
-[DX-30](https://github.com/wispsy/gitdx/issues/30) proposes an explicit
+[DX-30](https://github.com/wispsy/gitdx/issues/30) selects an experimental
 migration between SHA-1 and SHA-256 in separately owned repository paths.
 The initial profile combines [isolated graph translation](translation.md)
 with [verified bare backups](maintenance.md). It consumes a separately selected
