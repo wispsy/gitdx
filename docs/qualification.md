@@ -48,12 +48,25 @@ suppression. Refusal/budget/snapshot fixtures and separate empty-PATH workers
 back source and installed evidence. Conversion and the mutation allowlist are
 independent of these read-only results.
 
+[Repository migration](migration.md) and [local translated push](translated-transfer.md)
+require two-format native fixtures for selected refs, graph verification, and
+source preservation. The installed profiles also cover policy refusal, journal
+recovery, and empty-PATH helper-blocking checks. These capabilities remain experimental.
+
+[Tracked-only stash](stash.md) uses mandatory two-format native fixtures for
+topology, index and worktree restoration, and exact-entry drop. Refusal and
+interruption tests protect untracked files and recover partial ref/log changes.
+A separate empty-PATH process exercises the local runtime without helpers.
+
 ## Native and installed matrix
 
-The Windows installed job allows 45 minutes for independent wheel and sdist
-qualification plus the focused installed regressions. The measured two-artifact
-filesystem workload exceeded the previous 30-minute envelope near the final
-ancestry fixtures; all checks and runtime resource budgets are retained.
+The Windows source job allows 45 minutes for the full suite and qualification.
+The installed job allows 90 minutes for independent wheel and sdist
+qualification plus the focused installed regressions. In the combined rebase
+run, the source suite passed after about 22 minutes and reached its 25-minute
+job limit during qualification. The installed run reached its 45-minute limit
+during the second artifact's regression tests. The per-worker resource limits
+still apply.
 
 `scripts/qualify_repository.py` requires Git and uv; a missing oracle cannot turn
 the profile into a skipped success. In each hash format it creates native Git
@@ -138,9 +151,7 @@ capability profile can retain their explicit skips. This avoids repeating the
 same regression cases in a second source pass.
 
 Installed wheel/sdist profiles still independently run the mandatory regression
-suite and native/no-helper probes against the selected artifact/runtime. Windows
-jobs have 25-minute source and 30-minute artifact limits for their native filesystem
-workloads; other platform limits and coverage are unchanged.
+suite and native/no-helper probes against the selected artifact/runtime.
 
 ## Two-parent merge qualification
 

@@ -15,11 +15,12 @@ from .errors import GitdxError
 from .filesystem import check_path, read_file, replace_file
 from .objects import ObjectId
 from .refs import DirectRef, SymbolicRef
+from .stash_metadata import STASH_OPERATIONS, attributes_stamp, stash_record, stash_trees
 
 STATE = "operation-state"
 LEGACY = frozenset(("merge-begin", "merge-finish", "merge-abort", "reset", "restore"))
 REPLAY = frozenset(kind+"-"+phase for kind in ("cherry-pick", "revert") for phase in ("begin", "finish", "abort"))
-ALLOWED = LEGACY | REPLAY
+ALLOWED = LEGACY | REPLAY | STASH_OPERATIONS
 MAX_OPERATION = 4 * 1024 * 1024
 
 
@@ -72,6 +73,8 @@ def _validate_metadata(repo, source, changes, operation):
     if operation in REPLAY:
         head = "CHERRY_PICK_HEAD" if operation.startswith("cherry-pick-") else "REVERT_HEAD"
         allowed = {source, head} if operation.endswith("-finish") else {"ORIG_HEAD", head}
+    elif operation in STASH_OPERATIONS:
+        allowed = {"refs/stash", "logs/refs/stash"}
     else:
         allowed = {"HEAD", "ORIG_HEAD", "MERGE_HEAD", "MERGE_MSG", source}
     for change in changes:
@@ -135,11 +138,22 @@ def make_mutation(repo, checkout, operation, *, metadata_changes=(), new_oid=Non
     if len(data)>MAX_OPERATION:raise CheckoutConflict("mutation context limit exceeded")
     if type(remove_index) is not bool:raise TypeError("index removal must be an explicit boolean")
     _replay_record(repo, operation, json.loads(data), changes, new_oid, remove_index)
+    if operation in STASH_OPERATIONS:
+        stash_record(repo, operation, json.loads(data), changes, new_oid, remove_index)
+        if operation == "stash-drop" and (checkout.changes or
+                checkout.old_index != (None if remove_index else checkout.new_index)):
+            raise ValueError("stash drop cannot change working files or the index")
     return MutationPlan(checkout, operation, changes, new_oid, data, remove_index)
 
 
+def _version(operation):
+    if operation in STASH_OPERATIONS:
+        return 3
+    return 2 if operation in REPLAY else 1
+
+
 def _operation(repo, plan):
-    return {"version":2 if plan.operation in REPLAY else 1, "name":plan.operation, "packed":_packed(repo), "remove_index":plan.remove_index,
+    return {"version":_version(plan.operation), "name":plan.operation, "packed":_packed(repo), "remove_index":plan.remove_index,
             "new_oid":plan.new_oid.hex if plan.new_oid is not None else None,
             "git":[{"name":c.name, "before":c.before.hex() if c.before is not None else None,
                     "after":c.after.hex() if c.after is not None else None} for c in plan.metadata],
@@ -149,7 +163,7 @@ def _operation(repo, plan):
 @contextmanager
 def _locked(repo, source, changes):
     with _locks(repo, source, source, index=True), ExitStack() as stack:
-        for change in sorted(changes, key=lambda c:c.name):
+        for change in sorted(changes, key=lambda c:(c.name.startswith("logs/"), c.name)):
             if change.name not in (source, "HEAD"):
                 stack.enter_context(repo.refs._lock(repo.git_dir/change.name))
         yield
@@ -170,7 +184,7 @@ def _context(repo, receipt, *, state_name=STATE):
             result[key] = value
         return result
     record = json.loads(data, object_pairs_hook=unique)
-    if set(record)!={"version", "name", "packed", "new_oid", "git", "context", "remove_index"} or type(record["version"]) is not int or not isinstance(record["name"], str) or record["name"] not in ALLOWED or record["version"]!=(2 if record["name"] in REPLAY else 1) or type(record["remove_index"]) is not bool:
+    if set(record)!={"version", "name", "packed", "new_oid", "git", "context", "remove_index"} or type(record["version"]) is not int or not isinstance(record["name"], str) or record["name"] not in ALLOWED or record["version"]!=_version(record["name"]) or type(record["remove_index"]) is not bool:
         raise ValueError("invalid operation manifest")
     if not isinstance(record["context"], dict) or not isinstance(record["git"], list) or len(record["git"])>5:
         raise ValueError("invalid operation metadata")
@@ -187,6 +201,12 @@ def _context(repo, receipt, *, state_name=STATE):
     elif any(c.name in (receipt["source_name"], "HEAD") for c in changes):
         raise ValueError("unexpected ref mutation")
     _replay_record(repo, record["name"], record["context"], changes, oid, record["remove_index"])
+    if record["name"] in STASH_OPERATIONS:
+        if data != json.dumps(record, sort_keys=True, separators=(",", ":")).encode("ascii"):
+            raise ValueError("noncanonical stash journal")
+        stash_record(repo, record["name"], record["context"], changes, oid, record["remove_index"])
+        if record["name"] == "stash-drop" and receipt["paths"]:
+            raise ValueError("stash drop cannot change working files")
     return record, tuple(changes), oid
 
 
@@ -194,6 +214,10 @@ def load_mutation(repo, *, state_name=STATE):
     try:
         loaded = _load(repo, state_name=state_name)
         record, changes, oid = _context(repo, loaded[0], state_name=state_name)
+        if record["name"] == "stash-drop":
+            _, _, _, _, old_index, new_index, _ = loaded
+            if old_index != (None if record["remove_index"] else new_index):
+                raise ValueError("stash drop cannot change the index")
         return loaded, record, changes, oid
     except (OSError, ValueError, KeyError, TypeError, GitdxError) as error:
         raise CheckoutRecoveryRequired("operation journal is invalid; inspect it before recovery") from error
@@ -202,6 +226,11 @@ def load_mutation(repo, *, state_name=STATE):
 def _guard(repo, receipt, refs, record, changes, oid, *, after=None):
     from .rebase import require_no_rebase
     require_no_rebase(repo.git_dir)
+    if record["name"] in STASH_OPERATIONS:
+        _guard_refs(repo, refs["head_before"], receipt["source_name"], refs["source_value"],
+                    receipt["source_name"], refs["source_value"])
+        if attributes_stamp(repo) != record["context"]["attributes"]:
+            raise CheckoutConflict("stash attributes changed outside the pending operation")
     head = repo.refs.read("HEAD")
     expected = (refs["head_after"],) if after is True else (refs["head_before"],) if after is False else (refs["head_before"], refs["head_after"])
     if head not in expected:raise CheckoutConflict("HEAD changed outside the pending operation")
@@ -237,6 +266,12 @@ def _finalize(repo, receipt, record):
     return _complete(repo, receipt, state_name=STATE) or pending
 
 
+def _write_changes(repo, changes):
+    for change in changes:
+        if change.before != change.after:
+            _put(repo, change.name, change.after)
+
+
 def apply_mutation(repo, plan, *, validate):
     from .rebase import require_no_rebase
     require_no_rebase(repo.git_dir)
@@ -258,14 +293,22 @@ def apply_mutation(repo, plan, *, validate):
         record = _operation(repo, plan)
         data = json.dumps(record, sort_keys=True, separators=(",", ":")).encode("ascii")
         if len(data)>MAX_OPERATION:raise CheckoutConflict("operation manifest limit exceeded")
+        if plan.operation == "stash-capture":
+            stash = ObjectId(record["context"]["stash"], repo.object_format)
+            if stash_trees(repo, stash, base.limits)[0] != _old_oid(base):
+                raise CheckoutConflict("captured stash has a different base")
         new_head = DirectRef(plan.new_oid) if plan.new_oid is not None and base.source_name=="HEAD" else base.head
         receipt = _prepare(repo, base, new_head, state_name=STATE, operation=data)
         try:
+            if plan.operation == "stash-capture":
+                _write_changes(repo, plan.metadata)
+                if any(metadata(repo, change.name) != change.after for change in plan.metadata):
+                    raise CheckoutConflict("stash metadata publication could not be verified")
             _install(repo, before, after, after, base.limits)
             after_index = None if plan.remove_index else base.new_index
             if after_index!=base.old_index:_put(repo, "index", after_index)
-            for change in plan.metadata:
-                if change.before!=change.after:_put(repo, change.name, change.after)
+            if plan.operation != "stash-capture":
+                _write_changes(repo, plan.metadata)
             receipt["phase"] = "committed";_save(repo.git_dir/STATE, receipt)
             pending = _finalize(repo, receipt, record)
             return MutationResult(plan.operation, repo.refs.resolve().oid, cleanup_pending=pending)
@@ -284,10 +327,14 @@ def recover_mutation(repo):
         committed = receipt["phase"]=="committed"
         if committed:
             _guard(repo, receipt, refs, record, changes, oid, after=True)
+            if record["name"] in ("stash-capture", "stash-apply"):
+                stash_trees(repo, ObjectId(record["context"]["stash"], repo.object_format), limits)
             _validate_states(repo, before, after, limits, exact=after)
             if _index_bytes(repo)!=after_index:raise CheckoutConflict("committed operation index changed")
         else:
             if _index_bytes(repo) not in (old_index, after_index):raise CheckoutConflict("operation index changed externally")
+            if record["name"] in STASH_OPERATIONS:
+                _validate_states(repo, before, after, limits)
             receipt["phase"] = "rolling-back";_save(repo.git_dir/STATE, receipt)
             _install(repo, before, after, before, limits)
             if _index_bytes(repo)!=old_index:_put(repo, "index", old_index)
