@@ -30,6 +30,8 @@ CHECKS=('native-objects', 'packed-read', 'delta-ofs', 'delta-ref', 'packed-refs'
  'merge-conflicts', 'merge-recovery', 'merge-no-git', 'replay-journal-recovery',
  'cherry-pick-native', 'cherry-pick-conflicts', 'cherry-pick-policy', 'cherry-pick-recovery', 'cherry-pick-no-git',
  'revert-native', 'revert-conflicts', 'revert-policy', 'revert-recovery', 'revert-no-git',
+ 'stash-native', 'stash-policy', 'stash-recovery', 'stash-no-git',
+ 'rebase-native', 'rebase-conflicts', 'rebase-policy', 'rebase-recovery', 'rebase-no-git',
  'bare-merge-native', 'bare-merge-conflicts', 'bare-merge-budgets', 'bare-merge-no-git',
  'bare-merge-publication', 'bare-merge-races', 'bare-merge-recovery', 'reset-native', 'restore-native',
  'reset-restore-recovery', 'reset-restore-no-git', 'receive-native', 'receive-policy', 'receive-fault',
@@ -40,6 +42,8 @@ CHECKS=('native-objects', 'packed-read', 'delta-ofs', 'delta-ref', 'packed-refs'
  'reftable-write-native','reftable-write-atomic','reftable-write-recovery','reftable-write-no-git',
  'maintenance-native','maintenance-recovery','maintenance-concurrency','maintenance-no-git',
  'translation-native','translation-policy','translation-no-git',
+ 'migration-native','migration-policy','migration-recovery','migration-no-git',
+ 'translated-push-native','translated-push-policy','translated-push-recovery','translated-push-no-git',
  'hosting-api-public','hosting-concurrent','hosting-budget','hosting-no-git',
  'linked-worktree-native','linked-worktree-policy','linked-worktree-no-git',
  'submodules-native','submodules-policy','submodules-no-git',
@@ -49,7 +53,7 @@ CAPABILITIES=('objects.native', 'storage.loose', 'storage.pack-index-v2', 'stora
  'refs.files-packed', 'worktree.index-stage-status', 'worktree.checkout', 'history.commit',
  'config.local', 'diff.trees-bytes', 'history.revisions', 'history.ancestry',
  'transfer.fetch-local-http', 'protocol.push-records', 'transfer.push-local', 'transfer.push-http',
- 'worktree.merge-two-parent', 'worktree.cherry-pick', 'worktree.revert', 'merge.bare-plans', 'merge.bare-publication', 'worktree.reset-restore', 'receive.quarantine-policy',
+ 'worktree.merge-two-parent', 'worktree.cherry-pick', 'worktree.revert', 'history.rebase-new-branch', 'merge.bare-plans', 'merge.bare-publication', 'worktree.reset-restore', 'receive.quarantine-policy',
  'refs.coordinated-multi-update', 'receive.ingestion-validation','repository.reftable','protocol.upload-pack',
  'refs.reftable-write', 'storage.maintenance', 'hosting.api-v1', 'repository.linked-worktrees-read',
  'repository.submodules-read', 'attributes.resolve-local')
@@ -233,6 +237,7 @@ def runtime(spec):
     runtime_merge(root.parent/'merge-profile',format)
     runtime_cherry_pick(root.parent/'cherry-pick-profile',format)
     runtime_revert(root.parent/'revert-profile',format)
+    runtime_rebase(root.parent/'rebase-profile',format)
     runtime_bare_merge(root.parent/'bare-merge-profile.git',format)
     runtime_reset_restore(root.parent/'reset-profile',format)
     transfers=runtime_transfers(repo,spec,new)
@@ -354,6 +359,56 @@ def runtime_revert(path,format):
     repo.abort_revert(repo.plan_abort_revert())
     if repo.refs.resolve().oid!=oid or repo.refs.resolve('refs/heads/source').oid!=source or repo.status():
         raise RuntimeError('no-Git revert abort/source preservation mismatch')
+
+
+def runtime_rebase(path,format):
+    """New-branch replay, explicit conflict resolution and abort without helpers."""
+    def node(repo,data,parents=()):
+        blob=repo.objects.write(Blob(data).to_raw())
+        tree=repo.objects.write(gitdx.Tree((gitdx.TreeEntry(0o100644,b'file',blob),),format).to_raw())
+        return repo.objects.write(Commit.create(tree,author=IDENTITY,committer=IDENTITY,message=b'fixture',parents=parents).to_raw())
+    def select(repo,base,onto,commits,target='refs/heads/rebased'):
+        return repo.plan_rebase(base,onto,commits=commits,source_ref='refs/heads/main',expected_source=commits[-1],
+            target_ref=target,committers=(IDENTITY,)*len(commits),author_policy='preserve',empty_policy='stop')
+    base_bytes=b'one\ntwo\nthree\nfour\nfive\n'
+    repo=Repository.init(path,object_format=format)
+    base=node(repo,base_bytes)
+    onto=node(repo,base_bytes.replace(b'one',b'OURS'),(base,))
+    first=node(repo,base_bytes.replace(b'five',b'FIRST'),(base,))
+    second=node(repo,base_bytes.replace(b'five',b'SECOND'),(first,))
+    repo.refs.update('refs/heads/main',second,expected=None)
+    repo.apply_checkout(repo.plan_checkout('main',overwrite_tracked=True))
+    before=(snapshot(repo.work_tree),repo.refs.snapshot())
+    selected=select(repo,base,onto,(first,second))
+    result=repo.apply_rebase(selected)
+    if result.state!='ready' or result.mapping!=selected.mapping:raise RuntimeError('no-Git rebase checkpoint mismatch')
+    result=repo.finish_rebase(repo.plan_finish_rebase())
+    if result.target!=selected.target or repo.refs.resolve().oid!=second:raise RuntimeError('no-Git rebase publication mismatch')
+    for step in selected.steps:
+        if Commit.from_bytes(repo.objects.read(step.target).data,format).parents!=(step.parent,):
+            raise RuntimeError('no-Git rebase parent topology differs')
+    after=snapshot(repo.work_tree)
+    # Exclude the Git directory; only private state, new objects and the selected
+    # new ref may change. Original files and refs retain their exact values.
+    work_before={p:v for p,v in before[0].items() if Path(p).parts[0]!='.git'}
+    work_after={p:v for p,v in after.items() if Path(p).parts[0]!='.git'}
+    if work_before!=work_after or any(repo.refs.read(name)!=value for name,value in before[1]):
+        raise RuntimeError('no-Git rebase changed source files or refs')
+    other=Repository.init(path.with_name(path.name+'-conflict'),object_format=format)
+    base=node(other,base_bytes);onto=node(other,b'ours\n',(base,));source=node(other,b'theirs\n',(base,))
+    other.refs.update('refs/heads/main',source,expected=None)
+    other.apply_checkout(other.plan_checkout('main',overwrite_tracked=True))
+    selected=select(other,base,onto,(source,))
+    if other.apply_rebase(selected).state!='conflicted':raise RuntimeError('no-Git rebase conflict missing')
+    blob=other.objects.write(Blob(b'resolved\n').to_raw())
+    resolution=gitdx.RebaseResolution(source,(gitdx.IndexEntry(b'file',blob,0o100644),))
+    reviewed=other.plan_continue_rebase(resolution=resolution)
+    if other.continue_rebase(reviewed).state!='ready':raise RuntimeError('no-Git rebase resolution failed')
+    other.finish_rebase(other.plan_finish_rebase())
+    selected=select(other,base,onto,(source,),target='refs/heads/aborted')
+    other.apply_rebase(selected);other.abort_rebase(other.plan_abort_rebase())
+    if other.refs.resolve().oid!=source or other.refs.read('refs/heads/aborted') is not None or other.status():
+        raise RuntimeError('no-Git rebase abort/source preservation mismatch')
 
 
 def runtime_bare_merge(path,format):
@@ -609,10 +664,10 @@ def qualification_regressions():
     """The mandatory regression cases backing the advertised fixture checks."""
     from importlib import import_module
     loader=unittest.defaultTestLoader
-    modules=('test_attributes','test_submodules','test_linked_worktree','test_revert','test_cherry_pick','test_replay_recovery','test_merge','test_bare_merge','test_bare_merge_publication',
+    modules=('test_stash','test_stash_drop','test_rebase','test_rebase_recovery','test_rebase_qualification','test_attributes','test_submodules','test_linked_worktree','test_revert','test_cherry_pick','test_replay_recovery','test_merge','test_bare_merge','test_bare_merge_publication',
              'test_filesystem_publication','test_qualification_driver','test_reset_restore',
              'test_receive','test_receive_guard','test_ref_transaction','test_reftable',
-             'test_reftable_writer','test_maintenance','test_translation',
+             'test_reftable_writer','test_maintenance','test_translation','test_migration','test_translated_push',
              'test_hosting_profile','test_upload_pack')
     suites=[loader.loadTestsFromModule(import_module(name)) for name in modules]
     import test_push_protocol

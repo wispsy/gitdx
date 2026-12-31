@@ -65,6 +65,8 @@ def _locks(repo, source_name, target_name, *, index=False):
 
 
 def _guard_refs(repo, head, source_name, source_value, target_name, target_value):
+    from .rebase import require_no_rebase
+    require_no_rebase(repo.git_dir)
     refs = repo.refs
     if refs.read("HEAD")!=head:raise CheckoutConflict("HEAD changed since checkout planning")
     if source_name!="HEAD" and refs.read(source_name)!=source_value:raise CheckoutConflict("source branch changed since checkout planning")

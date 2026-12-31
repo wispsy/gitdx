@@ -39,6 +39,11 @@ _PROFILES=(
      ('cherry-pick-native','cherry-pick-conflicts','cherry-pick-policy','cherry-pick-recovery','cherry-pick-no-git')),
     ('worktree.revert', 'supported', 'Reverse one single-parent commit while retaining later history, with explicit finish, conflict staging and guarded abort/recovery',
      ('revert-native','revert-conflicts','revert-policy','revert-recovery','revert-no-git')),
+    ('history.rebase-new-branch', 'supported', 'Bounded linear replay into a new branch with exact metadata, explicit object-only conflict resolution and checkpoint/publication recovery; source checkout and refs are preserved',
+     ('rebase-native','rebase-conflicts','rebase-policy','rebase-recovery','rebase-no-git')),
+    ('history.rebase-rewrite', 'unsupported', 'Replacing existing branches, shared-history rewrites and native worktree rebase control are outside the selected new-branch profile', ()),
+    ('worktree.stash-tracked', 'experimental', 'Tracked-only native stash capture, inspect, apply and exact-entry drop with worktree journal recovery',
+     ('stash-native','stash-policy','stash-recovery','stash-no-git')),
     ('merge.bare-plans', 'supported', 'Pure bare Git-default, ff-only, no-ff and squash plans and complete in-memory packs; publication is separate',
      ('bare-merge-native','bare-merge-conflicts','bare-merge-budgets','bare-merge-no-git')),
     ('merge.bare-publication', 'supported', 'Verified receive with destination CAS and read-only reviewed-source locks; explicit policy/profile and transaction recovery',
@@ -75,7 +80,11 @@ _PROFILES=(
     ('transfer.push-http', 'supported', 'Same-format smart-HTTP push with explicit auth and per-ref reports', ('push-http',)),
     ('server.git-routes', 'unsupported', 'Production upload/receive handlers are separately scoped', ()),
     ('objects.cross-format', 'unsupported', 'Object-format advertisement never negotiates conversion', ()),
-    ('objects.graph-translation', 'experimental', 'Explicit isolated unsigned graph translation with verified SQLite mappings; no migration or cross-format transport', ('translation-native','translation-policy','translation-no-git')),
+    ('objects.graph-translation', 'experimental', 'Explicit isolated unsigned graph translation with verified SQLite mappings and unchanged refs', ('translation-native','translation-policy','translation-no-git')),
+    ('repository.migration', 'experimental', 'Verified unsigned migration from a bare backup to a fresh cross-format destination',
+     ('migration-native','migration-policy','migration-recovery','migration-no-git')),
+    ('transfer.translated-push-local', 'experimental', 'Create-only push from a verified migration to an explicitly selected local Gitdx peer',
+     ('translated-push-native','translated-push-policy','translated-push-recovery','translated-push-no-git')),
 )
 
 

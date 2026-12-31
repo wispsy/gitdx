@@ -52,7 +52,7 @@ def _bare(repo):
         raise UnsupportedFormat('maintenance selects bare files-ref storage only')
     if current.object_format != repo.object_format or current.storage_identity != repo.storage_identity:
         raise UnsupportedFormat('maintenance storage identity or format changed')
-    for name in ('ref-transaction-state', 'checkout-state', 'operation-state', 'merge-state', 'replay-state'):
+    for name in ('ref-transaction-state', 'checkout-state', 'operation-state', 'merge-state', 'replay-state', 'rebase-state'):
         path = repo.git_dir/name
         check_path(repo.git_dir, path)
         if path.exists():
