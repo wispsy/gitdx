@@ -13,6 +13,17 @@ Native both-hash tree/stage/metadata comparisons, process-exit fixtures and a
 separate empty-PATH worker join source and independent wheel/sdist qualification.
 Existing-branch rewrites and native worktree control remain unselected.
 
+## DX-32D tracked-only stash
+
+Build native two-parent stash objects from independent index and worktree
+snapshots. Extend the worktree journal to publish the stash ref and reflog
+before capture cleanup, restore files and index before rolling back those
+references, and retain legacy recovery handling. Apply to a clean checkout
+with an explicit index policy and preview conflicts without publication.
+Review drop separately against the exact reflog entry. Qualify native
+interop, refusal and recovery in both object formats from source and each
+installed distribution.
+
 ## DX-32H attribute inspection (3 December 2026)
 
 [Read-only attribute resolution](docs/attributes.md) selects worktree/index/tree
@@ -101,18 +112,24 @@ or configuration. See [maintenance](docs/maintenance.md) for the exact contract.
 The explicit `GraphTranslator` API translates complete unsigned graphs between
 separate SHA-1/SHA-256 stores without publishing refs. Versioned SQLite mappings
 are verified against object bytes on every run. Signatures, mergetags and
-gitlinks refuse before writes; migration and cross-format transfer remain gated.
+gitlinks refuse before writes. Peer transfer uses a separate experimental profile.
 See [translation](docs/translation.md) for bounds, restart and cache semantics.
 
-## DX-32D tracked-only stash
+## DX-30 verified repository migration
 
-Build native two-parent stash objects from independent index and worktree
-snapshots. Extend the worktree journal to publish the stash ref and reflog
-before capture cleanup, restore files and index before rolling back those
-references, and retain legacy recovery handling. Apply to a clean checkout
-with an explicit index policy and preview conflicts without publication.
-Review drop separately against the exact reflog entry. Qualify native
-interop, refusal and recovery locally in both object formats.
+The [migration profile](docs/migration.md) combines a verified bare backup,
+explicit branch/tag selection and a resumable translation into a fresh private
+destination. It verifies the complete translated graph before creating refs.
+Signed objects and gitlinks are refused by the selected profile.
+
+## DX-31 experimental translated peer transfer
+
+Start with the [local translated push profile](docs/translated-transfer.md).
+Bind one create-only ref to a verified DX-30 migration and an explicitly
+selected Gitdx peer capability. Reuse destination-format pack and coordinated
+receive, with a durable mapping receipt and recovery tied to the exact ref
+journal. Qualify both directions, including cancellation, refusal and lost
+acknowledgment, and probe stock Git separately.
 
 ## Read-serving interface (26 November 2026)
 

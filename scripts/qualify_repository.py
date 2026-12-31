@@ -30,6 +30,7 @@ CHECKS=('native-objects', 'packed-read', 'delta-ofs', 'delta-ref', 'packed-refs'
  'merge-conflicts', 'merge-recovery', 'merge-no-git', 'replay-journal-recovery',
  'cherry-pick-native', 'cherry-pick-conflicts', 'cherry-pick-policy', 'cherry-pick-recovery', 'cherry-pick-no-git',
  'revert-native', 'revert-conflicts', 'revert-policy', 'revert-recovery', 'revert-no-git',
+ 'stash-native', 'stash-policy', 'stash-recovery', 'stash-no-git',
  'rebase-native', 'rebase-conflicts', 'rebase-policy', 'rebase-recovery', 'rebase-no-git',
  'bare-merge-native', 'bare-merge-conflicts', 'bare-merge-budgets', 'bare-merge-no-git',
  'bare-merge-publication', 'bare-merge-races', 'bare-merge-recovery', 'reset-native', 'restore-native',
@@ -41,6 +42,8 @@ CHECKS=('native-objects', 'packed-read', 'delta-ofs', 'delta-ref', 'packed-refs'
  'reftable-write-native','reftable-write-atomic','reftable-write-recovery','reftable-write-no-git',
  'maintenance-native','maintenance-recovery','maintenance-concurrency','maintenance-no-git',
  'translation-native','translation-policy','translation-no-git',
+ 'migration-native','migration-policy','migration-recovery','migration-no-git',
+ 'translated-push-native','translated-push-policy','translated-push-recovery','translated-push-no-git',
  'hosting-api-public','hosting-concurrent','hosting-budget','hosting-no-git',
  'linked-worktree-native','linked-worktree-policy','linked-worktree-no-git',
  'submodules-native','submodules-policy','submodules-no-git',
@@ -661,10 +664,10 @@ def qualification_regressions():
     """The mandatory regression cases backing the advertised fixture checks."""
     from importlib import import_module
     loader=unittest.defaultTestLoader
-    modules=('test_rebase','test_rebase_recovery','test_rebase_qualification','test_attributes','test_submodules','test_linked_worktree','test_revert','test_cherry_pick','test_replay_recovery','test_merge','test_bare_merge','test_bare_merge_publication',
+    modules=('test_stash','test_stash_drop','test_rebase','test_rebase_recovery','test_rebase_qualification','test_attributes','test_submodules','test_linked_worktree','test_revert','test_cherry_pick','test_replay_recovery','test_merge','test_bare_merge','test_bare_merge_publication',
              'test_filesystem_publication','test_qualification_driver','test_reset_restore',
              'test_receive','test_receive_guard','test_ref_transaction','test_reftable',
-             'test_reftable_writer','test_maintenance','test_translation',
+             'test_reftable_writer','test_maintenance','test_translation','test_migration','test_translated_push',
              'test_hosting_profile','test_upload_pack')
     suites=[loader.loadTestsFromModule(import_module(name)) for name in modules]
     import test_push_protocol

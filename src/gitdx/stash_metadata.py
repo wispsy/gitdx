@@ -103,7 +103,11 @@ def stash_identity(repo):
 
 
 def stash_record(repo, operation, context, changes, new_oid, remove_index):
-    if set(context) != {'repository', 'attributes', 'stash', 'position'} or context['repository'] != stash_identity(repo):
+    if set(context) != {'repository', 'attributes', 'stash', 'position'}:
+        raise ValueError('invalid stash journal context')
+    identity = context['repository']
+    if (not isinstance(identity, list) or len(identity) != 3 or
+            any(type(value) is not int for value in identity[1:]) or identity != stash_identity(repo)):
         raise ValueError('stash journal belongs to different storage')
     stamp = context['attributes']
     if stamp is not None and (not isinstance(stamp, str) or len(stamp) != 64 or
