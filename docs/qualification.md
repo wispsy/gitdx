@@ -48,12 +48,25 @@ suppression. Refusal/budget/snapshot fixtures and separate empty-PATH workers
 back source and installed evidence. Conversion and the mutation allowlist are
 independent of these read-only results.
 
+[Repository migration](migration.md) and [local translated push](translated-transfer.md)
+require two-format native fixtures for selected refs, graph verification, and
+source preservation. The installed profiles also cover policy refusal, journal
+recovery, and empty-PATH helper-blocking checks. These capabilities remain experimental.
+
+[Tracked-only stash](stash.md) uses mandatory two-format native fixtures for
+topology, index and worktree restoration, and exact-entry drop. Refusal and
+interruption tests protect untracked files and recover partial ref/log changes.
+A separate empty-PATH process exercises the local runtime without helpers.
+
 ## Native and installed matrix
 
-The Windows installed job allows 45 minutes for independent wheel and sdist
-qualification plus the focused installed regressions. The measured two-artifact
-filesystem workload exceeded the previous 30-minute envelope near the final
-ancestry fixtures; all checks and runtime resource budgets are retained.
+The Windows source job allows 45 minutes for the full suite and qualification.
+The installed job allows 90 minutes for independent wheel and sdist
+qualification plus the focused installed regressions. In the combined rebase
+run, the source suite passed after about 22 minutes and reached its 25-minute
+job limit during qualification. The installed run reached its 45-minute limit
+during the second artifact's regression tests. The per-worker resource limits
+still apply.
 
 `scripts/qualify_repository.py` requires Git and uv; a missing oracle cannot turn
 the profile into a skipped success. In each hash format it creates native Git
@@ -138,9 +151,7 @@ capability profile can retain their explicit skips. This avoids repeating the
 same regression cases in a second source pass.
 
 Installed wheel/sdist profiles still independently run the mandatory regression
-suite and native/no-helper probes against the selected artifact/runtime. Windows
-jobs have 25-minute source and 30-minute artifact limits for their native filesystem
-workloads; other platform limits and coverage are unchanged.
+suite and native/no-helper probes against the selected artifact/runtime.
 
 ## Two-parent merge qualification
 
@@ -177,6 +188,27 @@ single-parent topology while preserving later changes and source refs. Repeated
 reversal refuses an empty result. Native text/binary/delete/type/directory
 conflicts, cross-operation refusal, prepared/committed recovery and the separate
 empty-PATH apply/finish/abort worker run against source and each installed artifact.
+
+## New-branch linear rebase qualification
+
+`history.rebase-new-branch` requires `rebase-native`, `rebase-conflicts`,
+`rebase-policy`, `rebase-recovery` and `rebase-no-git`. Source and independently
+installed wheel/sdist fixtures cover both hashes, complete linear mappings,
+source authors/messages and exact commit IDs when committer metadata deliberately
+matches native Git. Binary bytes, executable/symlink modes, deletion and nested
+trees compare with native rebase and strict fsck. Text/binary/delete conflicts
+compare native index stages without touching the original checkout. The shared
+bounded merge profile retains original type/directory conflict paths; native
+relocation heuristics are not promised.
+
+Mandatory refusal tests cover noncontiguous/merge/empty inputs, existing branch
+replacement, dirty/stale state, aggregate work/byte/object/metadata limits,
+transforming attributes and contending locks. Checkpoint faults, resolution
+retention, corrupt/foreign/missing objects, prepared/committed final-ref faults
+and a real process exit qualify resume/abort/recovery. Separate empty-PATH workers
+block executable and network helpers while applying, resolving, finishing and
+aborting. `history.rebase-rewrite` remains unsupported even with evidence.
+See [the selected lifecycle](rebasing.md); package publication stays separate.
 
 ## Reset and restore qualification
 

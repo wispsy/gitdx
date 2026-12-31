@@ -124,7 +124,7 @@ class ReftableWriter:
         check_path(self.path, self.path)
         info = self.path.stat()
         if (info.st_dev, info.st_ino) != self.identity: raise UnsupportedFormat('reftable storage identity changed')
-        for name in ('ref-transaction-state', 'checkout-state', 'operation-state', 'merge-state', 'replay-state'):
+        for name in ('ref-transaction-state', 'checkout-state', 'operation-state', 'merge-state', 'replay-state', 'rebase-state'):
             path = self.path/name;check_path(self.path, path)
             if path.exists(): raise UnsupportedFormat('recover the pending repository operation first')
         pending = self.path/STATE;check_path(self.path, pending)

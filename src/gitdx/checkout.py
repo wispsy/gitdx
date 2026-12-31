@@ -108,7 +108,7 @@ def _profile(repo):
     require_no_ref_transaction(repo.git_dir)
     if repo.config.ref_storage!='files':raise UnsupportedFormat('reftable checkout is not qualified')
     if repo.bare:raise UnsupportedFormat("checkout requires a working tree")
-    for name in ("checkout-state","operation-state","merge-state","replay-state","MERGE_HEAD","CHERRY_PICK_HEAD","REVERT_HEAD","rebase-merge","rebase-apply","sequencer"):
+    for name in ("checkout-state","operation-state","merge-state","replay-state","rebase-state","MERGE_HEAD","CHERRY_PICK_HEAD","REVERT_HEAD","rebase-merge","rebase-apply","sequencer"):
         path = repo.git_dir/name;check_path(repo.git_dir,path)
         if path.exists():
             if name in ("checkout-state","operation-state"):raise CheckoutRecoveryRequired("worktree recovery is pending")

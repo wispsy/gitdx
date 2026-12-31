@@ -120,13 +120,13 @@ def _markers(ours, theirs, label=b"MERGE_HEAD"):
     return b"<<<<<<< HEAD\n"+terminated(ours)+b"=======\n"+terminated(theirs)+b">>>>>>> "+label+b"\n"
 
 
-def _merge_entries(repo, base, head, other, limits, *, markers=True, trees=None, budget=None, label=b"MERGE_HEAD"):
+def _merge_entries(repo, base, head, other, limits, *, markers=True, trees=None, budget=None, work=None, label=b"MERGE_HEAD"):
     """Merge native tree entries without selecting a working tree or publishing."""
     budget=budget or _Budget(limits.checkout)
     original,ours,theirs=trees if trees is not None else (_tree(repo,oid,limits.checkout,budget) for oid in (base,head,other))
     paths=set(original)|set(ours)|set(theirs)
     if len(paths)>limits.checkout.max_paths:raise ObjectLimitExceeded("merge path count exceeded")
-    overlay=_Overlay(repo.objects);working={};entries={};conflicts={};work=[0]
+    overlay=_Overlay(repo.objects);working={};entries={};conflicts={};work=[0] if work is None else work
     def blob(value):
         if value is None:return b""
         raw=repo.objects.read(value[0]);budget.add(len(raw.data))

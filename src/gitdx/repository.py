@@ -141,6 +141,42 @@ class Repository:
         from .replay import plan_cherry_pick
         return plan_cherry_pick(self,revision,expected_head=expected_head,limits=limits)
 
+    def plan_rebase(self, upstream, onto, **options):
+        from .rebase import plan_rebase
+        return plan_rebase(self,upstream,onto,**options)
+
+    def apply_rebase(self, plan):
+        from .rebase import apply_rebase
+        return apply_rebase(self,plan)
+
+    def plan_continue_rebase(self, **options):
+        from .rebase import plan_continue_rebase
+        return plan_continue_rebase(self,**options)
+
+    def continue_rebase(self, plan):
+        from .rebase import continue_rebase
+        return continue_rebase(self,plan)
+
+    def plan_finish_rebase(self):
+        from .rebase import plan_finish_rebase
+        return plan_finish_rebase(self)
+
+    def finish_rebase(self, plan):
+        from .rebase import finish_rebase
+        return finish_rebase(self,plan)
+
+    def plan_abort_rebase(self):
+        from .rebase import plan_abort_rebase
+        return plan_abort_rebase(self)
+
+    def abort_rebase(self, plan):
+        from .rebase import abort_rebase
+        return abort_rebase(self,plan)
+
+    def recover_rebase(self):
+        from .rebase import recover_rebase
+        return recover_rebase(self)
+
     def apply_cherry_pick(self, plan):
         from .replay import apply_cherry_pick
         return apply_cherry_pick(self,plan)
@@ -196,6 +232,38 @@ class Repository:
     def apply_restore(self, plan):
         from .reset_restore import apply_restore
         return apply_restore(self,plan)
+
+    def list_stashes(self):
+        from .stash import list_stashes
+        return list_stashes(self)
+
+    def inspect_stash(self, entry, **options):
+        from .stash import inspect_stash
+        return inspect_stash(self, entry, **options)
+
+    def plan_stash_capture(self, **options):
+        from .stash import plan_stash_capture
+        return plan_stash_capture(self, **options)
+
+    def capture_stash(self, plan):
+        from .stash import capture_stash
+        return capture_stash(self, plan)
+
+    def plan_stash_apply(self, entry, **options):
+        from .stash import plan_stash_apply
+        return plan_stash_apply(self, entry, **options)
+
+    def apply_stash(self, plan):
+        from .stash import apply_stash
+        return apply_stash(self, plan)
+
+    def plan_stash_drop(self, entry, **options):
+        from .stash import plan_stash_drop
+        return plan_stash_drop(self, entry, **options)
+
+    def drop_stash(self, plan):
+        from .stash import drop_stash
+        return drop_stash(self, plan)
 
     def recover_operation(self):
         from .worktree_transaction import recover_mutation

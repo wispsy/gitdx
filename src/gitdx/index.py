@@ -253,7 +253,7 @@ class IndexTransaction:
         self._used = True
         from .ref_transaction import require_no_ref_transaction
         require_no_ref_transaction(self.file.git_dir)
-        for name in ("checkout-state", "operation-state"):
+        for name in ("checkout-state", "operation-state", "rebase-state"):
             pending = self.file.git_dir/name
             check_path(self.file.git_dir,pending)
             if pending.exists():raise UnsupportedFormat("worktree recovery is pending")
@@ -267,7 +267,7 @@ class IndexTransaction:
         self._stream = os.fdopen(fd, "wb")
         try:
             require_no_ref_transaction(self.file.git_dir)
-            for name in ("checkout-state", "operation-state"):
+            for name in ("checkout-state", "operation-state", "rebase-state"):
                 pending = self.file.git_dir/name
                 check_path(self.file.git_dir,pending)
                 if pending.exists():raise UnsupportedFormat("worktree recovery is pending")
