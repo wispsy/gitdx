@@ -35,6 +35,7 @@ from .pack_writer import PackBundle, PackWriteLimits, reachable_objects, write_p
 from .maintenance import (MaintenancePlan, MaintenanceResult, apply_maintenance, backup_repository,
                           plan_maintenance, recover_maintenance, verify_backup)
 from .translation import GraphTranslator, TranslationResult
+from .migration import MigrationPlan, MigrationResult, apply_migration, plan_migration, verify_migration
 from .stash import StashApplyPlan, StashCapturePlan, StashDropPlan, StashEntry, StashInspection, StashResult
 from .upload_pack import UploadPack, UploadPackLimits
 from .checkout import CheckoutChange, CheckoutConflict, CheckoutLimits, CheckoutPlan, CheckoutRecoveryRequired
@@ -55,6 +56,9 @@ from .capabilities import CapabilityState, QualificationEvidence, capability_rep
 from .push_protocol import (CommandStatus, PushCommand, PushRequest, ReportOption, ReportStatus, encode_push_request,
                             encode_report_status, negotiate_push, parse_push_request, parse_report_status)
 from .push import PushOutcome, PushResult, PushState, PushTransport, PushUncertain, PushUpdate, push
+from .translated_push import (LocalTranslatedPeer, TranslatedPeerOffer, TranslatedPushPlan,
+                              TranslatedPushRejected, TranslatedPushUncertain, TranslatedRefMapping,
+                              plan_translated_push, push_translated, verify_translated_push)
 from .pktline import (DELIMITER, FLUSH, RESPONSE_END, Packet, PacketDecoder, PacketKind, ProtocolBudget,
                       ProtocolCancelled, ProtocolError, ProtocolLimitExceeded, ProtocolLimits, ProtocolTimeout,
                       RemoteProtocolError, Sideband, decode_sideband, encode_packet, encode_sideband, read_packets, write_packets)
@@ -122,3 +126,8 @@ __all__ += ["Advertisement", "AdvertisedRef", "Capability", "LegacyRequest", "Ne
 def main() -> None:
     from .cli import main as run
     raise SystemExit(run())
+
+__all__ += ["MigrationPlan", "MigrationResult", "apply_migration", "plan_migration", "verify_migration"]
+__all__ += ["LocalTranslatedPeer", "TranslatedPeerOffer", "TranslatedPushPlan", "TranslatedPushRejected",
+            "TranslatedPushUncertain", "TranslatedRefMapping", "plan_translated_push", "push_translated",
+            "verify_translated_push"]

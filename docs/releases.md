@@ -1,5 +1,34 @@
 # Developer previews
 
+## 0.1.0a5
+
+This developer preview adds four deliberately bounded local operation profiles
+to the standard-library Python 3.14 engine:
+
+- [Linear rebase](rebasing.md): pure plans and resumable replay onto a new branch,
+  with explicit conflict choices and guarded publication. Existing-branch
+  rewrites, merge commits and empty results remain outside the profile.
+- [Tracked-only stash](stash.md): native two-parent snapshots, separate staged
+  and working state, clean-checkout application and exact reflog-entry drop;
+  untracked files are preserved.
+- [Repository migration](migration.md): experimental verified translation from
+  a bare backup to a fresh private destination, with exact-plan recovery.
+- [Local translated push](translated-transfer.md): experimental one-ref,
+  create-only publication to an explicitly selected Gitdx peer. This is not
+  cross-format stock Git or HTTP interoperability.
+
+Source and independently installed wheel/sdist qualification select native
+SHA-1 and SHA-256 fixtures, refusal and interruption recovery controls, and
+separate no-helper workers. Qualification reports are specific to the tested
+runtime and artifact. Hosted writes remain SHA-256-only on qualified Linux
+storage; production readiness and sparse checkout are not asserted.
+
+## 0.1.0a4
+
+Maintenance release with verified package metadata, Evok Build adoption and
+private qualification. See the [release](https://github.com/wispsy/gitdx/releases/tag/v0.1.0a4)
+for the published artifact history.
+
 ## 0.1.0a3
 
 This developer preview packages the qualified bare-merge backend required by
