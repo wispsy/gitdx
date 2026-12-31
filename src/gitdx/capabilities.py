@@ -80,8 +80,11 @@ _PROFILES=(
     ('transfer.push-http', 'supported', 'Same-format smart-HTTP push with explicit auth and per-ref reports', ('push-http',)),
     ('server.git-routes', 'unsupported', 'Production upload/receive handlers are separately scoped', ()),
     ('objects.cross-format', 'unsupported', 'Object-format advertisement never negotiates conversion', ()),
-    ('objects.graph-translation', 'experimental', 'Explicit isolated unsigned graph translation with verified SQLite mappings; no migration or cross-format transport', ('translation-native','translation-policy','translation-no-git')),
-    ('transfer.translated-push-local', 'experimental', 'Create-only push from a verified migration to an explicitly selected local Gitdx peer', ()),
+    ('objects.graph-translation', 'experimental', 'Explicit isolated unsigned graph translation with verified SQLite mappings and unchanged refs', ('translation-native','translation-policy','translation-no-git')),
+    ('repository.migration', 'experimental', 'Verified unsigned migration from a bare backup to a fresh cross-format destination',
+     ('migration-native','migration-policy','migration-recovery','migration-no-git')),
+    ('transfer.translated-push-local', 'experimental', 'Create-only push from a verified migration to an explicitly selected local Gitdx peer',
+     ('translated-push-native','translated-push-policy','translated-push-recovery','translated-push-no-git')),
 )
 
 
