@@ -10,10 +10,10 @@
   </tr>
 </table>
 
-Developer preview source: **0.1.0a3**. [Release history](https://github.com/wispsy/gitdx/releases)
+Developer preview source: **0.1.0a5**. [Release history](https://github.com/wispsy/gitdx/releases)
 records published versions; a version label on main does not establish publication.
-[Preview notes](https://github.com/wispsy/gitdx/blob/main/docs/releases.md) describe the selected scope, including bare
-merge planning and guarded publication. Production qualification is unfinished. Hosted writes remain
+[Preview notes](https://github.com/wispsy/gitdx/blob/main/docs/releases.md) describe the selected scope, including bounded new-branch rebase, tracked-only stash, and experimental
+repository migration and local translated push. Production qualification is unfinished. Hosted writes remain
 SHA-256-only on qualified Linux storage; trusted local work and reads support
 both native hashes. [Wispsy Releases](https://github.com/orgs/wispsy/projects/31)
 tracks publication and current development.
@@ -24,14 +24,14 @@ Python 3.14+ · MIT
 
 ## Quickstart
 
-In a compatible [Evok](https://github.com/wispsy/evok) project, run
-`ev add gitdx` followed by `ev install`.
-
 ```sh
-python -m pip install 'gitdx==0.1.0a4'
+python -m pip install 'gitdx==0.1.0a5'
 gitdx init example-repo
 gitdx -C example-repo status
 ```
+
+In a compatible [Evok](https://github.com/wispsy/evok) project, run
+`ev add gitdx==0.1.0a5` followed by `ev install`.
 
 [Capability reports](https://github.com/wispsy/gitdx/blob/main/docs/qualification.md) distinguish implementation support
 from explicitly selected, runtime-bound qualification evidence.
