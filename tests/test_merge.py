@@ -43,7 +43,8 @@ def fixture(root, format, base, ours, theirs):
 
 
 def snapshot(repo):
-    return {str(p.relative_to(repo.git_dir.parent)):(p.lstat().st_mode,hashlib.sha256(p.read_bytes()).hexdigest())
+    # Fixture keys use repository-relative slash paths on every platform.
+    return {p.relative_to(repo.git_dir.parent).as_posix():(p.lstat().st_mode,hashlib.sha256(p.read_bytes()).hexdigest())
             for p in repo.git_dir.parent.rglob("*") if p.is_file() and not p.is_symlink()}
 
 
