@@ -112,7 +112,7 @@ or configuration. See [maintenance](docs/maintenance.md) for the exact contract.
 The explicit `GraphTranslator` API translates complete unsigned graphs between
 separate SHA-1/SHA-256 stores without publishing refs. Versioned SQLite mappings
 are verified against object bytes on every run. Signatures, mergetags and
-gitlinks refuse before writes. Experimental peer transfer retains its policy gate.
+gitlinks refuse before writes. Peer transfer uses a separate experimental profile.
 See [translation](docs/translation.md) for bounds, restart and cache semantics.
 
 ## DX-30 verified repository migration
@@ -121,6 +121,15 @@ The [migration profile](docs/migration.md) combines a verified bare backup,
 explicit branch/tag selection and a resumable translation into a fresh private
 destination. It verifies the complete translated graph before creating refs.
 Signed objects and gitlinks are refused by the selected profile.
+
+## DX-31 experimental translated peer transfer
+
+Start with the [local translated push profile](docs/translated-transfer.md).
+Bind one create-only ref to a verified DX-30 migration and an explicitly
+selected Gitdx peer capability. Reuse destination-format pack and coordinated
+receive, with a durable mapping receipt and recovery tied to the exact ref
+journal. Qualify both directions, including cancellation, refusal and lost
+acknowledgment, and probe stock Git separately.
 
 ## Read-serving interface (26 November 2026)
 
